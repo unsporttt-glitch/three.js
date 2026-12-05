@@ -19,12 +19,14 @@ export default function () {
     cards.push(hero(scene, { role: 'soldier', x, z, h: 3.5, weapon: (i + r) % 3 === 0 ? 'sword' : 'spear', mustache: (i * 7 + r) % 3 === 0, shield: (i + r) % 2 === 0, tint: r ? '#f2e6d6' : '#ffffff' }));
     if (r === 2) cards.push(card(scene, drawWallShield, { x: x + 0.6, z: z + 1.2, h: 3.2, aspect: 0.3, res: 1024 }));
   }
-  const prince = hero(scene, { role: 'prince', pose: 'raise', x: 1.2, z: 3.2, h: 4.6 });
+  const prince = hero(scene, { role: 'prince', pose: 'stand', x: 1.2, z: 3.2, h: 4.6 }); let raised = false;
   cards.push(prince);
-  const cap = captions([{ t0: 0, t1: 9, text: 'ព្រះអង្គប្រមូលទ័ពខ្មែរ' }]); document.getElementById('cap').style.top = '1620px';
+  const cap = captions([{ t0: 0, t1: 1.4, text: 'ព្រះអង្គប្រមូល' }, { t0: 1.4, t1: 9, text: 'ទ័ពខ្មែរ' }]); document.getElementById('cap').style.top = '1620px';
   return (t) => {
     camera.fov = 42; camera.updateProjectionMatrix();
-    camera.position.set(2.5, 2.0, 13); camera.lookAt(0.5, 3.6, 0);
+    if (t > 0.9 && !raised) { prince.draw({ pose: 'raise', mouth: 'shout' }); raised = true; }
+    const k = Math.min(1, t / duration), e = k * k * (3 - 2 * k);
+    camera.position.set(2.5 - 1.2 * e, 1.6 + 0.5 * e, 14.5 - 2.5 * e); camera.lookAt(0.5, 3.6, 0);
     cards.forEach(c => c.face(camera));
     cap(t); ticks(scene, t); renderer.render(scene, camera);
   };

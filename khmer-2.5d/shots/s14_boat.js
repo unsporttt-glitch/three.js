@@ -45,6 +45,7 @@ function warBoat(scene, { x = 0, z = 0, len = 24, khmer = true } = {}) {
     o.position.set(i * 2.1 + 0.5, 1.0, s * 2.4); o.rotation.set(s * 0.95, 0, 0.35); g.add(o);
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.06), oarMat); blade.position.set(0, -2.0, 0); o.add(blade);
   }
+  g.userData.oars = g.children.filter(c => c.geometry && c.geometry.type === 'CylinderGeometry' && c.position.y === 1.0);
   scene.add(g); return g;
 }
 
@@ -76,13 +77,18 @@ export default function () {
   for (let i = -4; i <= 2; i++) rowers.push(hero(scene, { role: 'soldier', x: i * 2.1 + 0.2, y: 2.0, z: 0.6 - (i % 2) * 0.9, h: 2.6, tint: '#ffe8d8' }));
   const prince = hero(scene, { role: 'prince', pose: 'point', flip: true, x: 9.4, y: 2.0, z: 0.3, h: 4.2, tint: '#fff4ec' });
   parasol(scene, 7.6, 2.0, -0.6);
+  [...rowers, prince].forEach(r => { r.baseY = r.card.position.y; });
   // enemy (Cham) boats ahead in the distance
   const e1 = warBoat(scene, { x: 46, z: -40, khmer: false }); e1.rotation.y = 0.5;
   const e2 = warBoat(scene, { x: 70, z: -60, khmer: false }); e2.rotation.y = 0.4;
-  const cap = captions([{ t0: 0, t1: 9, text: 'ទូកប្រឈមនឹងទូក' }]); document.getElementById('cap').style.top = '1600px';
+  const cap = captions([{ t0: 0, t1: 1.4, text: 'ទូកប្រឈម' }, { t0: 1.4, t1: 9, text: 'នឹងទូក' }]); document.getElementById('cap').style.top = '1600px';
   return (t) => {
     camera.fov = 40; camera.updateProjectionMatrix();
-    camera.position.set(17, 2.0, 27); camera.lookAt(9.5, 5.8, 0);
+    const bob = Math.sin(t * 2.2) * 0.12;
+    boat.position.y = bob; boat.rotation.z = Math.sin(t * 1.7) * 0.012;
+    [...rowers, prince].forEach(r => { r.card.position.y = r.baseY + bob; });
+    boat.userData.oars.forEach((o, i) => { o.rotation.z = 0.35 + Math.sin(t * 4 + (i % 2) * 0.2) * 0.35; });
+    camera.position.set(17 - t * 0.6, 2.0 + Math.sin(t * 1.3) * 0.08, 27 - t * 0.8); camera.lookAt(9.5, 5.8, 0);
     [...rowers, prince].forEach(r => r.face(camera));
     cap(t); ticks(scene, t); renderer.render(scene, camera);
   };
