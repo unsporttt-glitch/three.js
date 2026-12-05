@@ -2,3 +2,7 @@ out/
 node_modules/
 audio/
 __pycache__/
+episodes/*/.work/
+episodes/*/*.wav
+episodes/*/*.mp3
+episodes/*/timing.json
