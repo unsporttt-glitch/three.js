@@ -63,18 +63,37 @@ total = t
 json.dump(shots, open(os.path.join(work, 'timing.json'), 'w'), ensure_ascii=False, indent=1)
 
 # ---------- audio ----------
-mix = np.zeros((int((total + 2) * SR), 2))
+# Narrator first: effects live on their own bus, sit lower, and duck under the voice.
+VO_GAIN = 1.0
+SFX_GAIN = 0.6           # whole effects bus about -4.4 dB
+DUCK_DB = -9.0           # extra cut on the effects while the narrator speaks
+vo_bus = np.zeros((int((total + 2) * SR), 2))
+sfx_bus = np.zeros_like(vo_bus)
+mix = sfx_bus            # put() writes effects here; narration goes to vo_bus
 
 
-def put(x, at, gain=1.0):
+def put(x, at, gain=1.0, bus=None):
+    bus = sfx_bus if bus is None else bus
     st = int(at * SR); x = x if x.ndim == 2 else sfx.stereo(x)
-    e = min(len(mix), st + len(x)); mix[st:e] += x[:e - st] * gain
+    e = min(len(bus), st + len(x)); bus[st:e] += x[:e - st] * gain
+
+
+def duck_gain(v, db=DUCK_DB, lead=0.08, release=0.35):
+    """Gain curve that dips the effects by `db` whenever the narration is audible.
+    Ducks `lead` s before each word starts, eases back up over `release` s after it."""
+    from scipy.ndimage import maximum_filter1d
+    from scipy.signal import lfilter
+    speech = (np.abs(v).max(1) > 0.02).astype(float)
+    n = int(lead * SR); speech = maximum_filter1d(speech, 2 * n + 1, origin=0)   # open early, hold
+    r = np.exp(-1 / (release * SR))
+    env = np.clip(lfilter([1 - r], [1, -r], speech) * 3, 0, 1)
+    return 10 ** (db * env / 20)
 
 
 put(sfx.drone(total, 55), 0, 0.22)
 for s in shots:
     a, d, c = s['start'], s['cfg']['dur'], s['cfg']
-    put(vo[s['vo']], a + PRE, 1.0)
+    put(vo[s['vo']], a + PRE, VO_GAIN, bus=vo_bus)
     if s['shot'] == 's08_hero':
         put(sfx.fire(d), a, 0.22)
         put(sfx.drum(55, 0, True), a + PRE + len(vo['01']) / SR - 0.9, 0.5)   # boom under the name reveal
@@ -94,6 +113,7 @@ for s in shots:
         for h in c['hits']:
             put(sfx.whoosh(0.25, -0.3), a + h - 0.2, 0.3)
             put(sfx.sword_clang(pan=float(np.random.uniform(-0.3, 0.3))), a + h, 0.55)
+mix = vo_bus + sfx_bus * SFX_GAIN * duck_gain(vo_bus)[:, None]
 mix = mix[:int(total * SR)]
 # gentle limiter
 mix = np.tanh(mix * 1.1) * 0.9
