@@ -165,10 +165,12 @@ export function drawHero(g, o) {
   if (role === 'prince') [-1, 1].forEach(s => { g.beginPath(); g.roundRect(cx + s * 92 - 40, 1880, 80, 22, 8); g.fillStyle = goldFill(g, 0, 1880, 0, 1902); g.fill(); ink(g, 4); });
 
   const L = P === 'point' ? [-1.42, -1.62] : P === 'raise' ? [-2.7, -2.95] : [-0.08, -0.02];
-  const R = role !== 'prince' ? (o.weapon === 'sword' ? [0.08, 0.3] : [0.42, 2.85]) : [0.1, 0.03];
+  let R = role !== 'prince' ? (o.weapon === 'sword' ? [0.08, 0.3] : [0.42, 2.85]) : [0.1, 0.03];
 
+  if (o.armR) R = o.armR;
+  const L2 = o.armL || L;
   // arms first, so the torso's rounded shoulders cover the joints
-  const la = arm(g, cx - 232, sh + 70, L[0], L[1]);
+  const la = arm(g, cx - 232, sh + 70, L2[0], L2[1]);
   const ra = arm(g, cx + 232, sh + 70, R[0], R[1]);
   // torso with rounded shoulders
   poly(g, [[cx - 80, sh - 25], [cx - 215, sh - 20, cx - 238, sh + 80], [cx - 180, 1040, cx - 148, hip], [cx + 148, hip], [cx + 180, 1040, cx + 238, sh + 80], [cx + 215, sh - 20, cx + 80, sh - 25]]);
@@ -219,7 +221,7 @@ export function drawHero(g, o) {
   if (role === 'prince') { upperBand(g, cx - 232, sh + 70, la); upperBand(g, cx + 232, sh + 70, ra); [la, ra].forEach(a => { bangle(g, a, 0.78); bangle(g, a, 0.88); }); }
   else [la, ra].forEach(a => bangle(g, a, 0.86, 64, false));
   if (role === 'prince') straightSword(g, ra.hx, ra.hy, 0.45);
-  else if (o.weapon === 'sword') curvedSword(g, ra.hx, ra.hy, 0.55); else spear(g, ra.hx, ra.hy, 1500, 0);
+  else if (o.weapon === 'sword') curvedSword(g, ra.hx, ra.hy, o.swordAng ?? 0.55); else spear(g, ra.hx, ra.hy, 1500, 0);
   hand(g, la.hx, la.hy); hand(g, ra.hx, ra.hy);
   if (role !== 'prince' && o.shield !== false) roundShield(g, la.hx + 10, la.hy - 40, 150, role !== 'cham');
   head(g, cx, o);

@@ -2,7 +2,7 @@
 import { THREE, setup, ticks, water, sugarPalm, captions } from '../web/kit.js';
 import { hero } from '../web/hero.js';
 import { panel, flame } from '../web/kbach.js';
-export const duration = 3;
+export let duration = 3;
 
 const toonGrad = (() => { const d = new Uint8Array([90, 170, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
 const toon = (o) => new THREE.MeshToonMaterial({ gradientMap: toonGrad, ...o });
@@ -59,7 +59,8 @@ function parasol(scene, x, y, z) {
   scene.add(g); return g;
 }
 
-export default function () {
+export default function (cfg = {}) {
+  if (cfg.dur) duration = cfg.dur;
   const { renderer, scene, camera } = setup({ sky: ['#1b1d4a', '#5b2f6a', '#d86a4a', '#ffc27a'], fog: '#c0707a', fogNear: 60, fogFar: 200 });
   renderer.toneMappingExposure = 1.0;
   scene.add(new THREE.HemisphereLight('#ffd2a8', '#2a3550', 1.4));
@@ -81,14 +82,14 @@ export default function () {
   // enemy (Cham) boats ahead in the distance
   const e1 = warBoat(scene, { x: 46, z: -40, khmer: false }); e1.rotation.y = 0.5;
   const e2 = warBoat(scene, { x: 70, z: -60, khmer: false }); e2.rotation.y = 0.4;
-  const cap = captions([{ t0: 0, t1: 1.4, text: 'ទូកប្រឈម' }, { t0: 1.4, t1: 9, text: 'នឹងទូក' }]); document.getElementById('cap').style.top = '1600px';
+  const cap = captions(cfg.caps || [{ t0: 0, t1: 1.4, text: 'ទូកប្រឈម' }, { t0: 1.4, t1: 9, text: 'នឹងទូក' }]); document.getElementById('cap').style.top = '1600px';
   return (t) => {
     camera.fov = 40; camera.updateProjectionMatrix();
     const bob = Math.sin(t * 2.2) * 0.12;
     boat.position.y = bob; boat.rotation.z = Math.sin(t * 1.7) * 0.012;
     [...rowers, prince].forEach(r => { r.card.position.y = r.baseY + bob; });
     boat.userData.oars.forEach((o, i) => { o.rotation.z = 0.35 + Math.sin(t * 4 + (i % 2) * 0.2) * 0.35; });
-    camera.position.set(17 - t * 0.6, 2.0 + Math.sin(t * 1.3) * 0.08, 27 - t * 0.8); camera.lookAt(9.5, 5.8, 0);
+    const u = t * 3 / duration; camera.position.set(17 - u * 0.6, 2.0 + Math.sin(t * 1.3) * 0.08, 27 - u * 0.8); camera.lookAt(9.5, 5.8, 0);
     [...rowers, prince].forEach(r => r.face(camera));
     cap(t); ticks(scene, t); renderer.render(scene, camera);
   };

@@ -20,7 +20,8 @@ html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; backgro
 const shot = new URLSearchParams(location.search).get('shot');
 const mod = await import(`../shots/${shot}.js`);
 await document.fonts.load('800 92px "Kantumruy Pro"'); await document.fonts.load('96px Moul');
-const render = mod.default(); window.duration = mod.duration;
+const cfgParam = new URLSearchParams(location.search).get('cfg');
+const render = mod.default(cfgParam ? JSON.parse(cfgParam) : {}); window.duration = mod.duration;
 window.renderAt = (t) => { render(t); return true; };
 window.ready = true;
 </script></body></html>

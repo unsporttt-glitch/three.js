@@ -7,7 +7,7 @@ srv.listen(0, async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
   p.on('console', m => console.log('[page]', m.text())); p.on('pageerror', e => console.log('[err]', e.message));
-  await p.goto(`http://localhost:${srv.address().port}/web/index.html?shot=${shot}`); await p.waitForFunction('window.ready', null, { timeout: 60000 });
+  await p.goto(`http://localhost:${srv.address().port}/web/index.html?shot=${shot}${process.env.CFG ? '&cfg=' + encodeURIComponent(process.env.CFG) : ''}`); await p.waitForFunction('window.ready', null, { timeout: 60000 });
   fs.mkdirSync(path.join(root, 'out'), { recursive: true });
   for (const t of times.split(',')) { await p.evaluate(t => window.renderAt(+t), t); const o = path.join(root, 'out', `${shot}_${t}.png`); await p.screenshot({ path: o }); console.log(o); }
   await b.close(); srv.close();

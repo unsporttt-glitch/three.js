@@ -1,8 +1,10 @@
 // Shot 10 (26-29 s), line 5: the prince gathers the Khmer army. Wide, low.
 import { THREE, setup, ticks, sugarPalm, captions } from '../web/kit.js';
 import { hero, card, drawWallShield, drawBanner } from '../web/hero.js';
-export const duration = 3;
-export default function () {
+export let duration = 3;
+export default function (cfg = {}) {
+  if (cfg.dur) duration = cfg.dur;
+  const raiseAt = cfg.raiseAt ?? 0.9;
   const { renderer, scene, camera } = setup({ sky: ['#4f7fb0', '#9cc0d8', '#f2d9a8'], fog: '#d8c9a6', fogNear: 30, fogFar: 140 });
   renderer.toneMappingExposure = 1.0;
   scene.add(new THREE.HemisphereLight('#fff2d8', '#6b5a3a', 1.6));
@@ -21,10 +23,10 @@ export default function () {
   }
   const prince = hero(scene, { role: 'prince', pose: 'stand', x: 1.2, z: 3.2, h: 4.6 }); let raised = false;
   cards.push(prince);
-  const cap = captions([{ t0: 0, t1: 1.4, text: 'ព្រះអង្គប្រមូល' }, { t0: 1.4, t1: 9, text: 'ទ័ពខ្មែរ' }]); document.getElementById('cap').style.top = '1620px';
+  const cap = captions(cfg.caps || [{ t0: 0, t1: 1.4, text: 'ព្រះអង្គប្រមូល' }, { t0: 1.4, t1: 9, text: 'ទ័ពខ្មែរ' }]); document.getElementById('cap').style.top = '1620px';
   return (t) => {
     camera.fov = 42; camera.updateProjectionMatrix();
-    if (t > 0.9 && !raised) { prince.draw({ pose: 'raise', mouth: 'shout' }); raised = true; }
+    if (t > raiseAt && !raised) { prince.draw({ pose: 'raise', mouth: 'shout' }); raised = true; }
     const k = Math.min(1, t / duration), e = k * k * (3 - 2 * k);
     camera.position.set(2.5 - 1.2 * e, 1.6 + 0.5 * e, 14.5 - 2.5 * e); camera.lookAt(0.5, 3.6, 0);
     cards.forEach(c => c.face(camera));

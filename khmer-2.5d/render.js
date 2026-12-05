@@ -7,7 +7,7 @@ srv.listen(0, async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
   p.on('pageerror', e => console.log('[err]', e.message));
-  await p.goto(`http://localhost:${srv.address().port}/web/index.html?shot=${shot}`); await p.waitForFunction('window.ready', null, { timeout: 60000 });
+  await p.goto(`http://localhost:${srv.address().port}/web/index.html?shot=${shot}${process.env.CFG ? '&cfg=' + encodeURIComponent(process.env.CFG) : ''}`); await p.waitForFunction('window.ready', null, { timeout: 60000 });
   const dur = +secs || await p.evaluate(() => window.duration || 3);
   const dir = path.join(root, 'out', 'frames_' + shot); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const n = Math.round(dur * FPS);
