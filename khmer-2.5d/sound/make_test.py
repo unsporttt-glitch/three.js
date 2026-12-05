@@ -1,7 +1,7 @@
 """Build the sound test: time shots to the narration, render them, mix VO + SFX + bed, mux.
 
 python3 -I sound/make_test.py <voice_dir> <out.mp4>
-voice_dir holds 01..04 .mp3 (narration lines) and shout.mp3 (ចូល!).
+voice_dir holds 01..04 (.mp3 or .wav, narration lines). ចូល! is a sound effect (gong + drum + royal conch), not a voice.
 """
 import json, os, subprocess, sys
 import numpy as np
@@ -36,8 +36,13 @@ PLAN = [
 PRE, POST = 0.35, 0.45
 SHOUT_EXTRA = 1.8          # extra time at the end of the army shot for "ចូល!" + roar
 
-vo = {k: load(os.path.join(vdir, k + '.mp3')) for k, _, _ in PLAN}
-shout = load(os.path.join(vdir, 'shout.mp3'))
+def vfile(k):
+    for ext in ('.wav', '.mp3'):
+        if os.path.exists(os.path.join(vdir, k + ext)): return os.path.join(vdir, k + ext)
+    raise SystemExit('missing narration ' + k)
+
+
+vo = {k: load(vfile(k)) for k, _, _ in PLAN}
 
 shots, t = [], 0.0
 for k, shot, chunks in PLAN:
@@ -76,7 +81,7 @@ for s in shots:
     if s['shot'] == 's10_army':
         put(sfx.war_drums(d, 96), a, 0.28)
         put(sfx.whoosh(0.3), a + c['raiseAt'] - 0.15, 0.35)
-        put(sfx.shout_fx(shout), a + c['raiseAt'], 0.95)
+        put(sfx.king_call(), a + c['raiseAt'], 0.8)
         put(sfx.army_roar(2.0), a + c['raiseAt'] + 0.35, 0.55)
     if s['shot'] == 's14_boat':
         put(sfx.water(d), a, 0.3)

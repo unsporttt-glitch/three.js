@@ -161,3 +161,34 @@ def drone(sec, base=55):
     x *= 0.6 + 0.4 * np.sin(2 * np.pi * 0.1 * t)
     env = np.clip(t / 1.5, 0, 1) * np.clip((sec - t) / 1.5, 0, 1)
     return stereo(_lp(x, 400) * env * 0.5)
+
+
+def conch_horn(sec=1.6):
+    """Royal conch (saṅkh) blast: breathy brassy tone that bends up into pitch, with a wobble."""
+    t = _t(sec)
+    f = 233 * (1 - 0.06 * np.exp(-t * 9)) * (1 + 0.004 * np.sin(2 * np.pi * 5.5 * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = sum(a * np.sin(k * ph) for k, a in [(1, 1), (2, 0.55), (3, 0.35), (4, 0.18), (5, 0.1)])
+    breath = _bp(rng.standard_normal(len(t)), 300, 2500) * 0.25
+    env = np.minimum(1, t / 0.18) * np.clip((sec - t) / 0.45, 0, 1)
+    x = np.tanh((tone * 0.6 + breath) * env * 1.6)
+    return reverb(stereo(norm(_bp(x, 120, 5000), 0.8)), 2.2, 0.35)
+
+
+def gong(pitch=110, sec=3.0):
+    """Big bronze gong: inharmonic partials with slow beating, long tail."""
+    t = _t(sec)
+    x = np.zeros_like(t)
+    for r, a, d in [(1, 1, 1.2), (1.48, 0.6, 1.6), (2.02, 0.45, 2.2), (2.74, 0.3, 3.0), (3.6, 0.2, 4.0), (1.003, 0.7, 1.1)]:
+        x += a * np.sin(2 * np.pi * pitch * r * t) * np.exp(-t * d)
+    x += _bp(rng.standard_normal(len(t)), 800, 6000) * np.exp(-t * 25) * 0.4
+    return reverb(stereo(norm(x, 0.8)), 2.5, 0.3)
+
+
+def king_call(sec=2.2):
+    """'ចូល!' as a sound: gong + boom drum strike, then the conch blast over it."""
+    out = np.zeros((int(sec * SR) + SR * 6, 2))
+    g = gong(98, 3.0); out[:len(g)] += g * 0.8
+    d = drum(48, 0, True); out[:len(d)] += d * 0.9
+    c = conch_horn(sec); st = int(0.12 * SR); out[st:st + len(c)] += c * 0.9
+    return out
