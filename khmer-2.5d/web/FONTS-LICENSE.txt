@@ -1,0 +1,2 @@
+Kantumruy Pro and Moul are from Google Fonts, licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
+three.module.js / three.core.js are from three.js (MIT).
