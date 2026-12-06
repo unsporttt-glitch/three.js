@@ -22,8 +22,8 @@ work = os.path.join(ep_dir, '.work'); os.makedirs(work, exist_ok=True)
 PRE, POST = ep.get('pre', 0.35), ep.get('post', 0.45)
 CALL_EXTRA = 1.8           # extra time after the line for the king's ចូល! call + roar
 VO_GAIN = 1.0
-SFX_GAIN = 0.6             # whole effects bus about -4.4 dB under the narrator
-DUCK_DB = -9.0             # extra cut on the effects while the narrator speaks
+SFX_GAIN = 0.45            # whole effects bus about -7 dB (user: effects must never compete with the narrator)
+DUCK_DB = -16.0            # extra cut on the effects while the narrator speaks
 
 
 def load(path, cut=None):
@@ -72,7 +72,7 @@ def put(x, at, gain=1.0, bus=None):
     e = min(len(bus), st + len(x)); bus[st:e] += x[:e - st] * gain
 
 
-def duck_gain(v, db=DUCK_DB, lead=0.08, release=0.35):
+def duck_gain(v, db=DUCK_DB, lead=0.15, release=0.7):
     """Dip the effects by `db` while the narrator is audible: starts `lead` s early, eases back over `release` s."""
     speech = (np.abs(v).max(1) > 0.02).astype(float)
     n = int(lead * SR); speech = maximum_filter1d(speech, 2 * n + 1)
@@ -83,7 +83,7 @@ def duck_gain(v, db=DUCK_DB, lead=0.08, release=0.35):
 
 # effect recipe per kind of shot (shot name prefix)
 def fx_hero(a, d, c, L):
-    put(sfx.fire(d), a, 0.22); put(sfx.drum(55, 0, True), a + PRE + L - 0.9, 0.5)
+    put(sfx.fire(d), a, 0.12); put(sfx.drum(55, 0, True), a + PRE + L - 0.9, 0.5)
 
 
 def fx_army(a, d, c, L):
@@ -105,7 +105,7 @@ def fx_clash(a, d, c, L):
 
 RECIPES = {'s08_hero': fx_hero, 's10_army': fx_army, 's14_boat': fx_boat, 's13_clash': fx_clash}
 
-put(sfx.drone(total, 55), 0, 0.22)
+put(sfx.drone(total, 55), 0, 0.14)
 for s in shots:
     a, c = s['start'], s['cfg']; d = c['dur']; L = len(s['_v']) / SR
     put(s.pop('_v'), a + PRE, VO_GAIN, bus=vo_bus)
@@ -117,7 +117,11 @@ for s in shots:
         put(sfx.army_roar(2.0), a + c['raiseAt'] + 0.35, 0.55)
 
 mix = vo_bus + sfx_bus * SFX_GAIN * duck_gain(vo_bus)[:, None]
-mix = np.tanh(mix[:int(total * SR)] * 1.1) * 0.9          # gentle limiter
+mix = mix[:int(total * SR)]
+speech = np.abs(vo_bus[:len(mix)]).max(1) > 0.02                 # level the narrator to about -16 dBFS RMS (≈ -16 LUFS)
+mix *= min(10 ** ((-16 - 20 * np.log10(np.sqrt((vo_bus[:len(mix)][speech] ** 2).mean()) + 1e-9)) / 20),
+           10 ** (-1.5 / 20) / (np.abs(mix).max() + 1e-9))       # never past -1.5 dB peak
+mix = np.tanh(mix * 1.1) * 0.9                                    # gentle limiter
 wavfile.write(os.path.join(ep_dir, 'mix.wav'), SR, (mix * 32767).astype(np.int16))
 json.dump({'name': ep.get('name', os.path.basename(ep_dir)), 'total': round(total, 3), 'shots': shots},
           open(os.path.join(ep_dir, 'timing.json'), 'w'), ensure_ascii=False, indent=1)
