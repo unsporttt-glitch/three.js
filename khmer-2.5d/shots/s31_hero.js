@@ -13,7 +13,7 @@ export default function (cfg = {}) {
   [-10, 10].forEach(x => { prasat(scene, { x, z: -26, s: 1.3, color: '#a8926e' }).position.y = 2.2; });
   [[-14, -10], [14, -12], [-18, -20], [18, -18]].forEach(([x, z]) => sugarPalm(scene, { x, z, s: 1.2, trunk: '#5a4a3a', leaf: '#4c6a3a' }));
   const bs = [-5, 5].map(x => card(scene, (g) => drawBanner(g, '#2a4a9a'), { x, z: -6, h: 7, aspect: 0.22, res: 1200 }));
-  const prince = hero(scene, { role: 'prince', pose: 'stand', x: 0, z: 0, h: 4.4, look: 0.2 });
+  const prince = hero(scene, { role: 'prince', pose: 'stand', x: 0, z: 0, h: 4.4, look: 0.2, mustache: true });
   glow(scene, { x: 0, y: 4.6, z: -1, s: 7, color: '#ffe0a0', opacity: 0.35 });
   const cap = captions(cfg.caps || []); document.getElementById('cap').style.top = '1690px';
   return (t) => {

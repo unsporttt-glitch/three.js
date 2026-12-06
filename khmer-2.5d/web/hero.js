@@ -167,7 +167,7 @@ export function drawHero(g, o) {
   // legs + feet
   [-1, 1].forEach(s => { seg(g, cx + s * 72, hip, cx + s * 88, hip + 360, 156, 104); seg(g, cx + s * 88, hip + 360, cx + s * 94, hip + 700, 104, 70); });
   [-1, 1].forEach(s => { g.beginPath(); g.ellipse(cx + s * 110, 1958, 62, 24, 0, 0, Math.PI * 2); shade(g, SKIN.base, SKIN.shade, SKIN.light, cx + s * 110 - 62, cx + s * 110 + 62, { grain: false }); ink(g, 6); });
-  if (role === 'prince') [-1, 1].forEach(s => { g.beginPath(); g.roundRect(cx + s * 92 - 40, 1880, 80, 22, 8); g.fillStyle = goldFill(g, 0, 1880, 0, 1902); g.fill(); ink(g, 4); });
+  if (role === 'prince') [-1, 1].forEach(s => { g.beginPath(); g.roundRect(cx + s * 94 - 36, 1898, 72, 13, 6); g.fillStyle = goldFill(g, 0, 1898, 0, 1911); g.fill(); ink(g, 3); }); // barefoot, thin anklets only
 
   const L = P === 'point' ? [-1.42, -1.62] : P === 'raise' ? [-2.7, -2.95] : [-0.08, -0.02];
   let R = role !== 'prince' ? (o.weapon === 'sword' ? [0.08, 0.3] : [0.42, 2.85]) : [0.1, 0.03];
@@ -184,6 +184,7 @@ export function drawHero(g, o) {
     g.strokeStyle = SKIN.shade; g.lineWidth = 5; g.lineCap = 'round';
     g.beginPath(); g.moveTo(cx - 140, 990); g.quadraticCurveTo(cx - 70, 1030, cx - 8, 995); g.moveTo(cx + 8, 995); g.quadraticCurveTo(cx + 70, 1030, cx + 140, 990);
     g.moveTo(cx, 1010); g.lineTo(cx, 1170); g.moveTo(cx - 60, 1080); g.lineTo(cx - 20, 1085); g.moveTo(cx + 20, 1085); g.lineTo(cx + 60, 1080); g.moveTo(cx - 55, 1140); g.lineTo(cx - 20, 1144); g.moveTo(cx + 20, 1144); g.lineTo(cx + 55, 1140); g.stroke();
+    if (role === 'prince') { poly(g, [[cx - 196, 1000], [cx + 196, 1000], [cx + 190, 1040], [cx - 190, 1040]]); shade(g, ...GOLDS, cx - 196, cx + 196, { cut: 0.72 }); ink(g, 5); beads(g, cx - 176, cx + 176, 1020, 5); g.save(); g.translate(cx, 1040); g.rotate(Math.PI); flame(g, 0, 0, 60); g.restore(); }
   } else {
     shade(g, shirt.base, shirt.shade, shirt.light, cx - 205, cx + 205); ink(g, 7);
     poly(g, [[cx - 175, sh + 20], [cx - 70, sh + 4], [cx, sh + 50], [cx + 70, sh + 4], [cx + 175, sh + 20], [cx + 160, 1050, cx + 150, 1200], [cx, 1230, cx - 150, 1200], [cx - 160, 1050, cx - 175, sh + 20]]);
@@ -223,13 +224,16 @@ export function drawHero(g, o) {
     const mx = sx + (a.ex - sx) * 0.42, my = sh + 70 + (a.ey - sh - 70) * 0.42; seg(g, sx, sh + 70, mx, my, 124, 108, shirt);
     g.beginPath(); g.ellipse(sx, sh + 50, 74, 56, sx < cx ? -0.3 : 0.3, 0, Math.PI * 2); metal(g, sx - 68, sx + 68, '#4e5559'); ink(g, 6);
   });
-  if (role === 'prince') { upperBand(g, cx - 232, sh + 70, la); upperBand(g, cx + 232, sh + 70, ra); [la, ra].forEach(a => { bangle(g, a, 0.78); bangle(g, a, 0.88); }); }
+  if (role === 'prince') { upperBand(g, cx - 232, sh + 70, la); upperBand(g, cx + 232, sh + 70, ra); [la, ra].forEach(a => { bangle(g, a, 0.74, 80); bangle(g, a, 0.82, 84); bangle(g, a, 0.9, 80); }); }
   else [la, ra].forEach(a => bangle(g, a, 0.86, 64, false));
-  if (role === 'prince') straightSword(g, ra.hx, ra.hy, 0.45);
+  if (role === 'prince') straightSword(g, ra.hx, ra.hy, o.swordUp ? Math.PI - 0.35 : 0.45);
+  else if (worker && o.noPole) { /* mahout: empty hands */ }
+  else if (worker && o.hammer) { g.save(); g.translate(ra.hx, ra.hy); g.rotate(o.hammerAng ?? 2.6); g.beginPath(); g.roundRect(-10, 0, 20, 230, 6); g.fillStyle = '#7a5a30'; g.fill(); ink(g, 4); g.beginPath(); g.roundRect(-55, 200, 110, 70, 12); g.fillStyle = '#6a4a28'; g.fill(); ink(g, 5); g.restore(); }
+  else if (o.weapon === 'bow') { g.save(); g.translate(la.hx, la.hy); g.beginPath(); g.moveTo(0, -520); g.quadraticCurveTo(-190, 0, 0, 520); g.lineWidth = 22; g.strokeStyle = '#5a3a1a'; g.stroke(); g.beginPath(); g.moveTo(0, -520); g.lineTo(0, 520); g.lineWidth = 3; g.strokeStyle = '#eee'; g.stroke(); g.restore(); }
   else if (worker) { g.save(); g.translate(ra.hx, ra.hy); g.rotate(o.poleAng ?? 0.25); g.beginPath(); g.roundRect(-10, -1100, 20, 1700, 8); g.fillStyle = '#8a6a3a'; g.fill(); ink(g, 5); g.restore(); }
   else if (o.weapon === 'sword') curvedSword(g, ra.hx, ra.hy, o.swordAng ?? 0.55); else spear(g, ra.hx, ra.hy, 1500, 0);
   hand(g, la.hx, la.hy); hand(g, ra.hx, ra.hy);
-  if (role !== 'prince' && !worker && o.shield !== false) roundShield(g, la.hx + 10, la.hy - 40, 150, role !== 'cham');
+  if (role !== 'prince' && !worker && o.shield !== false && o.weapon !== 'bow') roundShield(g, la.hx + 10, la.hy - 40, 150, role !== 'cham');
   head(g, cx, o);
   if (role === 'prince') crown(g, cx, rival); else if (worker) headband(g, cx); else helmet(g, cx, role !== 'cham');
   g.restore();
@@ -265,59 +269,81 @@ export function hero(scene, opts = {}) {
 }
 
 // ---------- elephant (side view, facing right; flip:true faces left) ----------
-// o: { cloth: [base, dark, light], rider: hero opts or null, step: 0..1 walk phase, trunk: 0..1 raise, flip }
+// o: { cloth, step 0..1 walk phase, trunk 0..1 raise, flip,
+//      howdah: 'royal' (ornate throne seat with parasol) | 'plain' | null, rider: hero opts (seated in the howdah),
+//      mahout: true (driver on the neck), crown: true (gold crown on the head = the king's own elephant) }
 const ELE = { base: '#8a8580', shade: '#5c5854', light: '#b3aea8' };
+const VH = 2600, OY = 550;     // virtual canvas: 2400 x 2600, elephant drawn 550 down to leave room for the rider and parasol
+function heroCrop(opts, sc, hipX, hipY, g) {
+  const c = document.createElement('canvas'); c.width = 1536; c.height = 2048; drawHero(c.getContext('2d'), { ...opts, flip: false });
+  g.drawImage(c, 256, 0, 1024, 1320, hipX - 512 * sc, hipY - 1240 * sc, 1024 * sc, 1320 * sc);
+}
+function finial(g, x, y, h) { g.save(); g.translate(x, y); poly(g, [[-14, 0], [-30, -h * 0.5, 0, -h], [30, -h * 0.5, 14, 0]]); shade(g, ...GOLDS, -30, 30, { grain: false }); ink(g, 4); g.restore(); }
+function eleCrown(g, x, y) { // smaller tiered crown for the king's elephant (similar to the king's, not the same)
+  const n = 5; let yy = y;
+  for (let i = 0; i < n; i++) { const w = 200 * Math.pow(1 - i / n, 0.8) + 20, nw = 200 * Math.pow(1 - (i + 1) / n, 0.8) + 20, h = 44;
+    poly(g, [[x - w / 2, yy], [x + w / 2, yy], [x + nw / 2, yy - h], [x - nw / 2, yy - h]]); shade(g, ...GOLDS, x - w / 2, x + w / 2, { cut: 0.7, grainA: 0.1 }); ink(g, 5);
+    g.fillStyle = i % 2 ? '#2e7d5b' : '#b81d27'; g.beginPath(); g.arc(x, yy - h / 2, 7, 0, Math.PI * 2); g.fill(); yy -= h; }
+  finial(g, x, yy + 4, 90);
+  poly(g, [[x - 130, y + 6], [x + 130, y + 6], [x + 120, y + 40], [x - 120, y + 40]]); shade(g, ...GOLDS, x - 130, x + 130, { cut: 0.7 }); ink(g, 5); beads(g, x - 110, x + 110, y + 23, 5);
+}
 export function drawElephant(g, o = {}) {
   const W = g.canvas.width, H = g.canvas.height; g.clearRect(0, 0, W, H); g.save();
   if (o.flip) { g.translate(W, 0); g.scale(-1, 1); }
-  const sx = W / 2400, sy = H / 2048; g.scale(sx, sy);
+  g.scale(W / 2400, H / VH); g.translate(0, OY);
   const cloth = o.cloth || ['#22408f', '#13255a', '#3d62b8'], ph = (o.step || 0) * Math.PI * 2;
   const leg = (x, y, a, far) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.roundRect(-85, 0, 170, 560, 60); shade(g, far ? ELE.shade : ELE.base, ELE.shade, ELE.light, -85, 85, { cut: 0.7 }); ink(g, 8);
+    g.beginPath(); g.roundRect(-88, 470, 176, 34, 10); g.fillStyle = goldFill(g, 0, 470, 0, 504); g.fill(); ink(g, 4);
     g.beginPath(); g.ellipse(0, 545, 92, 30, 0, 0, Math.PI * 2); g.fillStyle = '#d8d0c0'; g.fill(); ink(g, 5); g.restore(); };
-  // far legs
   leg(700, 1250, Math.sin(ph + Math.PI) * 0.18, true); leg(1450, 1250, Math.sin(ph) * 0.18, true);
-  // tail
   g.beginPath(); g.moveTo(520, 1000); g.quadraticCurveTo(430, 1200, 470, 1420); g.lineWidth = 22; g.strokeStyle = ELE.shade; g.stroke();
-  // body
   g.beginPath(); g.ellipse(1050, 1050, 560, 400, 0, 0, Math.PI * 2); shade(g, ELE.base, ELE.shade, ELE.light, 490, 1610, { cut: 0.75 }); ink(g, 9);
-  // near legs
   leg(860, 1270, Math.sin(ph) * 0.2); leg(1560, 1270, Math.sin(ph + Math.PI) * 0.2);
-  // head
   g.beginPath(); g.ellipse(1640, 860, 300, 330, -0.2, 0, Math.PI * 2); shade(g, ELE.base, ELE.shade, ELE.light, 1340, 1940, { cut: 0.8 }); ink(g, 9);
-  // trunk
   const tr = o.trunk || 0;
   g.beginPath(); g.moveTo(1830, 900); g.quadraticCurveTo(2050 + tr * 120, 1100 - tr * 500, 1990 + tr * 260, 1500 - tr * 1050);
   g.quadraticCurveTo(1900 + tr * 320, 1520 - tr * 1000, 1860 + tr * 200, 1500 - tr * 1050 + 40);
   g.quadraticCurveTo(1930 + tr * 60, 1160 - tr * 450, 1700, 1050); g.closePath(); shade(g, ELE.base, ELE.shade, ELE.light, 1700, 2100, { cut: 0.8 }); ink(g, 8);
-  // tusk
   poly(g, [[1770, 1040], [1990, 1150, 2060, 1050], [1980, 1110, 1790, 1000]]); g.fillStyle = '#f4ecd8'; g.fill(); ink(g, 6);
-  // ear
+  g.beginPath(); g.roundRect(1900, 1060, 40, 60, 10); g.fillStyle = goldFill(g, 0, 1060, 0, 1120); g.fill(); ink(g, 4);   // tusk ring
   poly(g, [[1560, 640], [1300, 600, 1290, 900], [1300, 1150, 1500, 1140], [1600, 1000, 1560, 640]]); shade(g, ELE.base, ELE.shade, ELE.light, 1290, 1600, { cut: 0.5 }); ink(g, 8);
-  // eye
   g.fillStyle = '#1a120c'; g.beginPath(); g.ellipse(1720, 800, 16, 20, 0, 0, Math.PI * 2); g.fill();
-  // gold head plate with kbach
-  poly(g, [[1580, 560], [1760, 590], [1800, 720], [1660, 700]]); shade(g, ...GOLDS, 1580, 1800, { cut: 0.7 }); ink(g, 6); flame(g, 1690, 680, 80);
-  // saddle cloth with kbach band
-  const cl = [[780, 700], [1380, 690], [1400, 1180], [760, 1190]];
-  poly(g, cl); shade(g, cloth[0], cloth[1], cloth[2], 760, 1400, { grainA: 0.14 }); ink(g, 8);
-  g.save(); poly(g, cl); g.clip(); band(g, 740, 1420, 1100, 110, false); g.restore();
-  for (let x = 800; x < 1380; x += 70) { g.save(); g.translate(x, 1200); g.rotate(Math.PI); flame(g, 0, 0, 50); g.restore(); }
-  // saddle seat
-  poly(g, [[880, 700], [1300, 700], [1270, 620], [910, 620]]); shade(g, ...GOLDS, 880, 1300, { cut: 0.7 }); ink(g, 6);
-  // neck rope + bell
+  // gold face plate with kbach
+  poly(g, [[1600, 600], [1800, 640], [1840, 820], [1760, 960], [1700, 760]]); shade(g, ...GOLDS, 1600, 1840, { cut: 0.7 }); ink(g, 6); flame(g, 1760, 880, 90);
+  // saddle cloth with kbach band and tassels
+  const cl = [[740, 690], [1400, 680], [1420, 1200], [720, 1210]];
+  poly(g, cl); shade(g, cloth[0], cloth[1], cloth[2], 720, 1420, { grainA: 0.14 }); ink(g, 8);
+  g.save(); poly(g, cl); g.clip(); band(g, 700, 1440, 1110, 120, false); g.restore();
+  for (let x = 760; x < 1400; x += 70) { g.save(); g.translate(x, 1220); g.rotate(Math.PI); flame(g, 0, 0, 50); g.restore(); }
   g.beginPath(); g.moveTo(1420, 760); g.quadraticCurveTo(1460, 1000, 1400, 1180); g.lineWidth = 16; g.strokeStyle = '#7a2a14'; g.stroke();
   g.beginPath(); g.arc(1400, 1210, 34, 0, Math.PI * 2); g.fillStyle = goldFill(g, 1366, 1176, 1434, 1244); g.fill(); ink(g, 5);
-  // rider: top of the hero drawing, seated on the saddle
-  if (o.rider) {
-    const c = document.createElement('canvas'); c.width = 1536; c.height = 2048; drawHero(c.getContext('2d'), { ...o.rider, flip: false });
-    g.drawImage(c, 256, 0, 1024, 1320, 1090 - 380, 660 - 1320 * 0.74 + 60, 760, 1320 * 0.74);
-    poly(g, [[880, 660], [1300, 660], [1300, 720], [880, 720]]); shade(g, ...GOLDS, 880, 1300, { cut: 0.7 }); ink(g, 6);
+  const hw = o.howdah === undefined ? (o.rider ? 'royal' : null) : o.howdah;
+  if (hw) {
+    const x0 = 800, x1 = 1340, base = 690, top = hw === 'royal' ? 470 : 560;
+    if (hw === 'royal' && o.parasol !== false) { // royal parasol fixed to the throne
+      g.fillStyle = '#5a3a20'; g.fillRect(866, -420, 18, base + 420);
+      for (let i = 0; i < 3; i++) { const y = -440 + i * 70, w = 300 + i * 130;
+        poly(g, [[875 - w * 0.25, y], [875 + w * 0.25, y], [875 + w / 2, y + 60], [875 - w / 2, y + 60]]); shade(g, i % 2 ? '#b8262a' : '#e2ae48', i % 2 ? '#6a1414' : '#9a6418', i % 2 ? '#d8504a' : '#fbe3a0', 875 - w / 2, 875 + w / 2, { grain: false }); ink(g, 5); }
+      finial(g, 875, -440, 80);
+    }
+    // back rest (rear) with flame crest
+    if (hw === 'royal') { poly(g, [[x0 - 20, base], [x0 - 20, top - 160], [x0 + 40, top - 230, x0 + 90, top - 160], [x0 + 90, base]]); shade(g, ...GOLDS, x0 - 20, x0 + 90, { cut: 0.7 }); ink(g, 6); flame(g, x0 + 35, top - 120, 120); }
+    // seated rider: upper body inside the throne, holding the sword
+    if (o.rider) heroCrop(o.rider, 0.6, 1060, base - 40, g);
+    // front wall + railing with naga-like finials
+    poly(g, [[x0, base + 10], [x1, base + 10], [x1 + 20, top + 60], [x0 - 10, top + 60]]); shade(g, ...GOLDS, x0, x1 + 20, { cut: 0.72, grainA: 0.1 }); ink(g, 7);
+    g.save(); poly(g, [[x0, base + 10], [x1, base + 10], [x1 + 20, top + 60], [x0 - 10, top + 60]]); g.clip(); band(g, x0 - 20, x1 + 40, top + 110, 70, false); g.restore();
+    for (let x = x0 + 40; x < x1; x += 60) { g.fillStyle = '#7a4a10'; g.fillRect(x, top + 140, 16, base - top - 150); }
+    poly(g, [[x0 - 30, top + 60], [x1 + 40, top + 60], [x1 + 40, top + 30], [x0 - 30, top + 30]]); shade(g, ...GOLDS, x0, x1, { cut: 0.7 }); ink(g, 5);
+    if (hw === 'royal') { [[x0 - 20, top + 30], [x1 + 30, top + 30]].forEach(([x, y]) => { g.save(); g.translate(x, y); poly(g, [[-16, 0], [-40, -80, 10, -150], [60, -170, 40, -110], [20, -90, 16, 0]]); shade(g, ...GOLDS, -40, 60, { grain: false }); ink(g, 5); g.restore(); }); }
   }
+  if (o.mahout) heroCrop({ role: 'worker', noPole: true, armR: [-1.2, -0.8], armL: [0.6, -0.6] }, 0.42, 1500, 700, g);
+  if (o.crown) eleCrown(g, 1650, 560);
   g.restore();
 }
 export function elephant(scene, opts = {}) {
   const o = { x: 0, y: 0, z: 0, h: 5, ...opts };
-  return card(scene, (g, s) => drawElephant(g, { ...o, ...s }), { ...o, aspect: 2400 / 2048, res: o.res || 1400 });
+  return card(scene, (g, s) => drawElephant(g, { ...o, ...s }), { ...o, h: o.h * VH / 2048, aspect: 2400 / VH, res: o.res || 1600 });
 }
 // Royal parasol (chhatr): tiered gold and red, on a tall pole.
 export function drawParasol(g, o = {}) {
@@ -331,4 +357,54 @@ export function drawParasol(g, o = {}) {
     for (let x = -w / 2 + 10; x < w / 2; x += 26) { g.fillStyle = '#fbe3a0'; g.beginPath(); g.arc(W / 2 + x, y + H * 0.085, 5, 0, Math.PI * 2); g.fill(); }
   }
   poly(g, [[W / 2 - 14, H * 0.08], [W / 2, H * 0.01], [W / 2 + 14, H * 0.08]]); g.fillStyle = goldFill(g, 0, 0, 0, H * 0.08); g.fill(); ink(g, 4);
+}
+
+// ---------- queen (original design): tiara crown, gold collar, red sbai shawl over one shoulder, long silk sampot, barefoot ----------
+export function drawQueen(g, o = {}) {
+  const W = g.canvas.width; g.clearRect(0, 0, W, 2048); g.save();
+  if (o.flip) { g.translate(W, 0); g.scale(-1, 1); }
+  g.translate((W - 1024) / 2, 0);
+  const cx = 512, sh = 820, hip = 1220, silk = o.silk || ['#8a1f3a', '#4a0c1e', '#b83a5a'];
+  // feet + anklets
+  [-1, 1].forEach(s => { g.beginPath(); g.ellipse(cx + s * 60, 1960, 50, 20, 0, 0, Math.PI * 2); shade(g, SKIN.base, SKIN.shade, SKIN.light, cx + s * 60 - 50, cx + s * 60 + 50, { grain: false }); ink(g, 5);
+    g.beginPath(); g.roundRect(cx + s * 60 - 34, 1926, 68, 12, 6); g.fillStyle = goldFill(g, 0, 1926, 0, 1938); g.fill(); ink(g, 3); });
+  // arms (slender): left on the waist, right resting forward
+  const thin = (x0, y0, x1, y1) => seg(g, x0, y0, x1, y1, 84, 62);
+  const L = [[cx - 180, sh + 60], [cx - 250, sh + 330], [cx - 160, hip - 60]], Rr = [[cx + 180, sh + 60], [cx + 230, sh + 340], [cx + 200, sh + 600]];
+  thin(...L[0], ...L[1]); thin(...L[1], ...L[2]); thin(...Rr[0], ...Rr[1]); thin(...Rr[1], ...Rr[2]);
+  // torso
+  poly(g, [[cx - 70, sh - 20], [cx - 180, sh - 10, cx - 190, sh + 80], [cx - 140, 1060, cx - 150, hip], [cx + 150, hip], [cx + 140, 1060, cx + 190, sh + 80], [cx + 180, sh - 10, cx + 70, sh - 20]]);
+  shade(g, SKIN.base, SKIN.shade, SKIN.light, cx - 190, cx + 190, { cut: 0.68 }); ink(g, 6);
+  // long silk sampot to the ankles with a front pleat and kbach hem
+  const sk = [[cx - 160, hip - 30], [cx + 160, hip - 30], [cx + 150, 1920], [cx - 150, 1920]];
+  poly(g, sk); shade(g, silk[0], silk[1], silk[2], cx - 160, cx + 160, { grainA: 0.14 }); ink(g, 7);
+  g.save(); poly(g, sk); g.clip(); band(g, cx - 180, cx + 180, 1850, 100, false); g.restore();
+  poly(g, [[cx - 30, hip], [cx + 40, hip], [cx + 30, 1900], [cx - 20, 1900]]); shade(g, ...GOLDS, cx - 30, cx + 40, { cut: 0.7 }); ink(g, 5);
+  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 4; [-100, -60, 80, 115].forEach(dx => { g.beginPath(); g.moveTo(cx + dx, hip); g.lineTo(cx + dx * 0.95, 1840); g.stroke(); });
+  // gold belt
+  poly(g, [[cx - 162, hip - 60], [cx + 162, hip - 60], [cx + 160, hip], [cx - 160, hip]]); shade(g, ...GOLDS, cx - 162, cx + 162, { cut: 0.72 }); ink(g, 5); beads(g, cx - 150, cx + 150, hip - 30, 5);
+  // sbai shawl: from left shoulder across the chest to the right hip, hanging end behind the left shoulder
+  poly(g, [[cx - 190, sh - 10], [cx - 60, sh - 30], [cx + 170, 1080], [cx + 150, hip - 50], [cx - 40, 1110], [cx - 190, 980]]);
+  shade(g, '#b8262a', '#6a1414', '#d8504a', cx - 190, cx + 170, { grainA: 0.12 }); ink(g, 6);
+  g.save(); poly(g, [[cx - 190, sh - 10], [cx - 60, sh - 30], [cx + 170, 1080], [cx + 150, hip - 50], [cx - 40, 1110], [cx - 190, 980]]); g.clip();
+  g.strokeStyle = '#e2ae48'; g.lineWidth = 16; g.beginPath(); g.moveTo(cx - 60, sh - 30); g.lineTo(cx + 170, 1080); g.stroke(); g.beginPath(); g.moveTo(cx - 40, 1110); g.lineTo(cx - 190, 980); g.stroke(); g.restore();
+  // neck + collar
+  poly(g, [[cx - 44, 700], [cx + 44, 700], [cx + 50, sh], [cx - 50, sh]]); shade(g, SKIN.base, SKIN.shade, SKIN.light, cx - 50, cx + 50, { cut: 0.55, grain: false }); ink(g, 5);
+  poly(g, [[cx - 170, sh - 10], [cx + 170, sh - 10], [cx + 120, sh + 80, cx, sh + 120], [cx - 120, sh + 80, cx - 170, sh - 10]]); shade(g, ...GOLDS, cx - 170, cx + 170, { cut: 0.7, grainA: 0.1 }); ink(g, 6);
+  for (let k = -2; k <= 2; k++) { g.save(); g.translate(cx + k * 50, sh + 40 + (2 - Math.abs(k)) * 16); g.rotate(Math.PI); flame(g, 0, 0, 40); g.restore(); }
+  // bracelets + hands
+  [L[2], Rr[2]].forEach(([x, y]) => { g.beginPath(); g.roundRect(x - 36, y - 60, 72, 30, 10); g.fillStyle = goldFill(g, 0, y - 60, 0, y - 30); g.fill(); ink(g, 4); hand(g, x, y, 36); });
+  // head (shared), lips, long earrings, hair bun, tiara
+  head(g, cx, { mouth: 'smile', look: o.look || 0 });
+  g.fillStyle = '#a8303a'; g.beginPath(); g.ellipse(cx, 680, 22, 9, 0, 0, Math.PI * 2); g.fill();
+  [-1, 1].forEach(s => { g.save(); g.translate(cx + s * 134, 640); g.rotate(Math.PI); flame(g, 0, 0, 90); g.restore(); });
+  g.fillStyle = '#16100c'; g.beginPath(); g.ellipse(cx, 330, 90, 80, 0, 0, Math.PI * 2); g.fill(); ink(g, 5);
+  poly(g, [[cx - 140, 480], [cx + 140, 480], [cx + 132, 430], [cx - 132, 430]]); shade(g, ...GOLDS, cx - 140, cx + 140, { cut: 0.7 }); ink(g, 5); beads(g, cx - 120, cx + 120, 455, 5);
+  [[-90, 120], [0, 230], [90, 120]].forEach(([dx, h]) => { poly(g, [[cx + dx - 34, 432], [cx + dx - 40, 432 - h * 0.6, cx + dx, 432 - h], [cx + dx + 40, 432 - h * 0.6, cx + dx + 34, 432]]); shade(g, ...GOLDS, cx + dx - 40, cx + dx + 40, { grain: false }); ink(g, 5); });
+  g.fillStyle = '#b81d27'; g.beginPath(); g.ellipse(cx, 455, 10, 13, 0, 0, Math.PI * 2); g.fill(); ink(g, 3);
+  g.restore();
+}
+export function queen(scene, opts = {}) {
+  const o = { x: 0, y: 0, z: 0, h: 3.6, ...opts };
+  return card(scene, (g, s) => drawQueen(g, { ...o, ...s }), { ...o, aspect: 0.75 });
 }

@@ -12,9 +12,9 @@ export default function (cfg = {}) {
   for (let i = 0; i < 12; i++) sugarPalm(scene, { x: -70 + i * 13, z: -50 - (i % 3) * 8, s: 1.3, trunk: '#5a4a3a', leaf: '#4c6a3a' });
   const cards = [];
   for (let i = 0; i < 10; i++) cards.push(card(scene, (g) => drawBanner(g, i < 5 ? (i % 2 ? '#2a4a9a' : '#d4a03a') : (i % 2 ? '#6a1018' : '#2a1a1a')), { x: -22 + i * 4.8, z: -16, h: 7, aspect: 0.22, res: 1200 }));
-  for (let i = 0; i < 12; i++) cards.push(hero(scene, { role: 'soldier', x: -24 + i * 4.2, z: -11, h: 3.2, weapon: i % 2 ? 'sword' : 'spear', flip: i >= 6, tint: '#e8dccc' }));
-  const A = elephant(scene, { x: -9, z: 0, h: 7, cloth: BLUE, rider: { role: 'prince', armR: [-2.6, -2.9] } });
-  const B = elephant(scene, { x: 9, z: -1, h: 7, cloth: RED, flip: true, rider: { role: 'rival', armR: [-2.6, -2.9], mustache: true } });
+  for (let i = 0; i < 12; i++) cards.push(hero(scene, { role: 'soldier', x: -24 + i * 4.2, z: -11, h: 3.2, weapon: ['spear', 'sword', 'bow'][i % 3], flip: i >= 6, tint: '#e8dccc' }));
+  const A = elephant(scene, { x: -9, z: 0, h: 7, cloth: BLUE, howdah: 'royal', mahout: true, crown: true, rider: { role: 'prince', mustache: true, swordUp: true, armR: [2.6, 2.9] } });
+  const B = elephant(scene, { x: 9, z: -1, h: 7, cloth: RED, flip: true, howdah: 'royal', parasol: false, mahout: true, rider: { role: 'rival', swordUp: true, armR: [2.6, 2.9], mustache: true } });
   dust(scene, { z: 0, area: 26 });
   const cap = captions(cfg.caps || []); document.getElementById('cap').style.top = '1620px';
   let f = 0;

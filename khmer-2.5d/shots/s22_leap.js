@@ -11,9 +11,9 @@ export default function (cfg = {}) {
   lights(scene, { sun: '#ffd8a0', pos: [-10, 30, 30] });
   grass(scene, '#9a8a50'); hills(scene, { color: '#6a7a5a' });
   for (let i = 0; i < 12; i++) sugarPalm(scene, { x: -70 + i * 13, z: -50 - (i % 3) * 8, s: 1.3, trunk: '#5a4a3a', leaf: '#4c6a3a' });
-  const A = elephant(scene, { x: -6, z: 0, h: 7, cloth: BLUE, rider: null });
-  const B = elephant(scene, { x: 5, z: -0.5, h: 7, cloth: RED, flip: true, rider: { role: 'rival', mustache: true, armR: [-2.6, -2.9] } });
-  const P = hero(scene, { role: 'prince', pose: 'raise', h: 3.6, armR: [-2.4, -2.6] });
+  const A = elephant(scene, { x: -6, z: 0, h: 7, cloth: BLUE, howdah: 'royal', mahout: true, crown: true, rider: null });
+  const B = elephant(scene, { x: 5, z: -0.5, h: 7, cloth: RED, flip: true, howdah: 'royal', parasol: false, mahout: true, rider: { role: 'rival', mustache: true, swordUp: true, armR: [2.6, 2.9] } });
+  const P = hero(scene, { role: 'prince', pose: 'raise', h: 3.6, mustache: true, swordUp: true, armR: [2.4, 2.6] });
   const flash = glow(scene, { x: 0, y: 9, z: 1, s: 1, color: '#ffd060', opacity: 0 });
   dust(scene, { z: 0, area: 20 });
   if (cfg.recap) { document.getElementById('stage').style.filter = 'sepia(0.75) contrast(1.05)'; }

@@ -127,7 +127,7 @@ def fx_flag(a, d, c, L): put(sfx.drum(55, 0, True), a + 0.2, 0.3)
 def fx_next(a, d, c, L): put(sfx.drum(50, 0, True), a + 0.3, 0.35); put(sfx.gong(90), a + 0.3, 0.25)
 
 
-RECIPES = {'s08_hero': fx_hero, 's10_army': fx_army, 's14_boat': fx_boat, 's13_clash': fx_clash,
+RECIPES = {'s08_hero': fx_hero, 's10_army': fx_army, 's32_army': fx_army, 's14_boat': fx_boat, 's13_clash': fx_clash,
            's30_title': fx_title, 's20_divided': fx_divided, 's31_hero': fx_shero, 's21_elephant': fx_elephant, 's22_leap': fx_leap,
            's23_crown': fx_crown, 's24_dream': fx_dream, 's25_stone': fx_stone, 's26_build': fx_build, 's27_parade': fx_parade,
            's28_reveal': fx_reveal, 's29_flag': fx_flag, 's39_next': fx_next}

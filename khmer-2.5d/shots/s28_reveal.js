@@ -13,8 +13,8 @@ export default function (cfg = {}) {
   return (t) => {
     const k = smooth(clamp01(t / duration));
     sun.position.y = 14 + 16 * k; gl.position.y = sun.position.y;
-    camera.fov = 42; camera.updateProjectionMatrix();
-    camera.position.set(0, 2 + 14 * k, 40 - 18 * k); camera.lookAt(0, 10 + 2 * k, -60);
+    camera.fov = 58 - 10 * k; camera.updateProjectionMatrix();       // low on the causeway looking up, then crane up to the full temple
+    camera.position.set(0, 1.2 + 16 * k, -18 + 22 * k); camera.lookAt(0, 22 - 8 * k, -60);
     cap(t); ticks(scene, t); renderer.render(scene, camera);
   };
 }

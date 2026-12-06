@@ -1,6 +1,6 @@
 // Line: in 1113 he took the throne and reunited the kingdom. Crowned king on a stepped throne, parasols, nobles and soldiers either side, petals.
 import { THREE, setup, ticks, captions, prasat, platform, clamp01 } from '../web/kit.js';
-import { hero, card, drawBanner, drawParasol } from '../web/hero.js';
+import { hero, card, drawBanner, drawParasol, queen } from '../web/hero.js';
 import { lights, grass, glow, smooth } from './_day.js';
 export let duration = 5;
 export default function (cfg = {}) {
@@ -12,8 +12,9 @@ export default function (cfg = {}) {
   platform(scene, { z: -6, w: 10, d: 6, h: 0.8, color: '#a08a68' }); platform(scene, { z: -7, w: 7, d: 4, h: 1.6, color: '#b89a6e' });
   prasat(scene, { z: -24, s: 2.2, color: '#a8926e' }); [-11, 11].forEach(x => prasat(scene, { x, z: -22, s: 1.4, color: '#a8926e' }));
   const cards = [];
-  const king = hero(scene, { role: 'prince', pose: 'stand', x: 0, y: 1.6, z: -6.6, h: 4.2 }); cards.push(king);
-  [-2.6, 2.6].forEach(x => cards.push(card(scene, (g) => drawParasol(g, { tiers: 5 }), { x, y: 0.8, z: -6.8, h: 7, aspect: 0.4, res: 1200 })));
+  const king = hero(scene, { role: 'prince', pose: 'stand', x: -0.9, y: 1.6, z: -6.6, h: 4.2, mustache: true }); cards.push(king);
+  cards.push(queen(scene, { x: 1.1, y: 1.6, z: -6.5, h: 3.8, look: -0.4 }));
+  [-3.2, 3.2].forEach(x => cards.push(card(scene, (g) => drawParasol(g, { tiers: 5 }), { x, y: 0.8, z: -6.8, h: 7, aspect: 0.4, res: 1200 })));
   [-1, 1].forEach(s => { for (let i = 0; i < 5; i++) cards.push(hero(scene, { role: 'soldier', x: s * (3 + (i % 2) * 2.4), z: -1 + i * 2.6, h: 3.3, weapon: 'spear', flip: s > 0, shield: false })); });
   [-1, 1].forEach(s => { for (let i = 0; i < 3; i++) cards.push(card(scene, (g) => drawBanner(g, i % 2 ? '#2a4a9a' : '#d4a03a'), { x: s * 8, z: -4 + i * 5, h: 7, aspect: 0.22, res: 1200 })); });
   const halo = glow(scene, { x: 0, y: 5.4, z: -7.2, s: 9, color: '#ffe080', opacity: 0.0 });

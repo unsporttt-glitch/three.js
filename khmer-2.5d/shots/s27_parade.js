@@ -12,12 +12,12 @@ export default function (cfg = {}) {
   for (let i = 0; i < 14; i++) sugarPalm(scene, { x: -80 + i * 12, z: -40 - (i % 3) * 8, s: 1.3, trunk: '#5a4a3a', leaf: '#4c6a3a' });
   const parade = new THREE.Group(); scene.add(parade); const cards = [];
   const add = (c) => { parade.add(c.card); cards.push(c); return c; };
-  const E = add(elephant(scene, { x: 0, z: 0, h: 7, cloth: BLUE, rider: { role: 'prince' } }));
+  const E = add(elephant(scene, { x: 0, z: 0, h: 7, cloth: BLUE, howdah: 'royal', mahout: true, crown: true, rider: { role: 'prince', mustache: true, swordUp: true, armR: [2.6, 2.9] } }));
   for (let i = 0; i < 15; i++) { // 15 parasols: a ring around the king, back row taller
     const x = -10.5 + i * 1.5, z = -1.5 - (i % 2) * 1.2;              // a fan of parasols behind and beside the king
     add(card(scene, (g) => drawParasol(g, { tiers: i === 7 ? 5 : 3 }), { x, z, y: i % 2 ? 1.2 : 0.4, h: i === 7 ? 10 : 8.5, aspect: 0.38, res: 1000 }));
   }
-  for (let i = 0; i < 8; i++) add(hero(scene, { role: 'soldier', x: -14 + i * 4, z: 3.5, h: 3.2, weapon: i % 2 ? 'sword' : 'spear' }));
+  for (let i = 0; i < 8; i++) add(hero(scene, { role: 'soldier', x: -14 + i * 4, z: 3.5, h: 3.2, weapon: ['spear', 'sword', 'bow'][i % 3] }));
   for (let i = 0; i < 6; i++) add(card(scene, (g) => drawBanner(g, i % 2 ? '#2a4a9a' : '#d4a03a'), { x: -16 + i * 6.5, z: -5, h: 8, aspect: 0.22, res: 1200 }));
   const st = document.getElementById('stage');
   const cap = captions(cfg.caps || []); document.getElementById('cap').style.top = '1620px';

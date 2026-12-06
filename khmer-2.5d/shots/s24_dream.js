@@ -19,7 +19,7 @@ export default function (cfg = {}) {
   aw.traverse(o => { if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ color: '#ffb040', transparent: true, opacity: 0, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }); });
   dream.add(aw); dream.position.set(4, 22, -90);
   const halo = glow(scene, { x: 4, y: 32, z: -92, s: 80, color: '#ffb040', opacity: 0 });
-  const king = hero(scene, { role: 'prince', pose: 'stand', x: -1.6, y: 0.6, z: 0, h: 4.2, look: 0.6, tint: '#c8ccff' });
+  const king = hero(scene, { role: 'prince', pose: 'stand', x: -1.6, y: 0.6, z: 0, h: 4.2, look: 0.6, mustache: true, tint: '#c8ccff' });
   const cap = captions(cfg.caps || []); document.getElementById('cap').style.top = '1620px';
   return (t) => {
     const k = smooth(clamp01(t / duration)), a = smooth(clamp01((t - 0.6) / 2.2));

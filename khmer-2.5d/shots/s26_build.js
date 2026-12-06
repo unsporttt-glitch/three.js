@@ -3,6 +3,7 @@ import { THREE, setup, ticks, captions, clamp01 } from '../web/kit.js';
 import { hero, card } from '../web/hero.js';
 import { awTower } from './_angkorwat.js';
 import { lights, grass, dust, smooth } from './_day.js';
+import { haul } from './_haul.js';
 export let duration = 5;
 function drawRelief(g) { // sandstone panel with a carved dancing apsara (original simple design)
   const W = g.canvas.width, H = g.canvas.height; g.clearRect(0, 0, W, H);
@@ -41,14 +42,17 @@ export default function (cfg = {}) {
   for (let y = 4; y < 22; y += 3) for (const z of [-8, 8]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 15, 5), bam); p.rotation.z = Math.PI / 2; p.position.set(0, y, z); g.add(p); }
   g.position.z = -48;
   // stone blocks and workers in front
-  for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.8, 1.8), m('#c4a478')); b.position.set(-8 + i * 2.3, 0.4 + (i % 3 === 0 ? 0.8 : 0), -18 - (i % 2) * 2); b.castShadow = true; scene.add(b); }
-  const cards = []; for (let i = 0; i < 6; i++) cards.push(hero(scene, { role: 'worker', x: -9 + i * 3.6, z: -14 - (i % 2) * 3, h: 3, armR: [0.4, 2.6], poleAng: 0.3, flip: i % 2 === 1 }));
-  const relief = card(scene, drawRelief, { x: 3.4, z: -2, h: 6, aspect: 0.6, res: 1600 }); relief.card.material.alphaTest = 0;
+  for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.8, 1.8), m('#c4a478')); b.position.set(-7 + i * 2.1, 0.4 + (i % 3 === 0 ? 0.8 : 0), -8.5 - (i % 2) * 1.5); b.castShadow = true; scene.add(b); }
+  const cards = []; const carvers = [];
+  for (let i = 0; i < 4; i++) { const c = hero(scene, { role: 'worker', x: -6 + i * 3.6, z: -7 + (i % 2) * 1.5, h: 3, hammer: true, armR: [-2.4, -2.2], flip: i % 2 === 1 }); cards.push(c); carvers.push(c); }
+  const H = haul(scene, { x: -4, z: -14, n: 2, dir: 1, speed: 0.9 }); cards.push(...H.cards);
+  const relief = card(scene, drawRelief, { x: 5.2, z: 1, h: 4.2, aspect: 0.6, res: 1600 }); relief.card.material.alphaTest = 0;
   dust(scene, { z: -16, area: 20, color: '#d8c8a8' });
   const cap = captions(cfg.caps || []); document.getElementById('cap').style.top = '1620px';
   return (t) => {
     const k = smooth(clamp01(t / duration));
-    tw.scale.y = 0.55 + 0.25 * k;
+    tw.scale.y = 0.55 + 0.25 * k; H.tick(t);
+    carvers.forEach((c, i) => { if (Math.floor(t * 3 + i * 0.5) % 2 !== c.up) { c.up = Math.floor(t * 3 + i * 0.5) % 2; c.draw({ armR: c.up ? [-2.4, -2.2] : [-1.2, -0.6], hammerAng: c.up ? 2.6 : 1.4 }); } });
     camera.fov = 46; camera.updateProjectionMatrix();
     camera.position.set(-2 + 6 * k, 3 + 2 * k, 12 - 2 * k); camera.lookAt(2 * k, 5, -20);
     cards.forEach(c => c.face(camera)); relief.card.lookAt(camera.position.x * 0.3, relief.card.position.y, 20);
