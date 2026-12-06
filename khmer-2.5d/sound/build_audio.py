@@ -53,6 +53,8 @@ for line in ep['lines']:
     caps = [{'t0': round(float(edges[i]) if i else 0, 3), 't1': round(float(edges[i + 1]) if i < len(chunks) - 1 else 99, 3),
              'text': c, 'hl': bool(h)} for i, (c, h) in enumerate(chunks)]
     cfg = {'dur': round(dur, 3), 'caps': caps}
+    for k in ('title', 'next', 'recap'):          # per-line extras passed to the shot
+        if k in line: cfg[k] = line[k]
     if call:
         cfg['raiseAt'] = round(PRE + L + 0.25, 3)
         caps[-1]['t1'] = cfg['raiseAt']
@@ -103,7 +105,32 @@ def fx_clash(a, d, c, L):
         put(sfx.sword_clang(pan=float(np.random.uniform(-0.3, 0.3))), a + h, 0.55)
 
 
-RECIPES = {'s08_hero': fx_hero, 's10_army': fx_army, 's14_boat': fx_boat, 's13_clash': fx_clash}
+# --- Suryavarman II episode (all effects kept low; ambience very low) ---
+def fx_title(a, d, c, L): put(sfx.gong(80), a + 0.15, 0.3)
+def fx_divided(a, d, c, L): put(sfx.war_drums(d, 80), a, 0.16); put(sfx.army_roar(d, 30), a, 0.06)
+def fx_shero(a, d, c, L): put(sfx.drum(55, 0, True), a + PRE + L - 0.9, 0.4)
+def fx_elephant(a, d, c, L):
+    put(sfx.war_drums(d, 120), a, 0.18); put(sfx.army_roar(d, 30), a, 0.07)
+    put(sfx.elephant_trumpet(1.3, -0.4), a + 0.3, 0.3); put(sfx.elephant_trumpet(1.1, 0.4), a + d * 0.55, 0.22)
+def fx_leap(a, d, c, L):
+    put(sfx.whoosh(0.5), a + 0.25 * d, 0.4); put(sfx.sword_clang(pan=0.2), a + 0.55 * d, 0.4); put(sfx.elephant_trumpet(1.2, 0.3), a + 0.58 * d, 0.25)
+def fx_crown(a, d, c, L): put(sfx.gong(110), a + 0.2, 0.35); put(sfx.conch_horn(1.6), a + 0.5, 0.2)
+def fx_dream(a, d, c, L): put(sfx.drone(d, 65), a, 0.06); put(sfx.gong(60, 4.0), a + 0.6, 0.18)
+def fx_stone(a, d, c, L):
+    put(sfx.water(d), a, 0.1)
+    for i in range(int(d / 1.4)): put(sfx.oar_stroke(-0.4 if i % 2 else 0.4), a + 0.3 + i * 1.4, 0.2)
+def fx_build(a, d, c, L):
+    for i in range(int(d / 0.45)): put(sfx.chisel(float(np.random.uniform(-0.6, 0.6))), a + 0.2 + i * 0.45 + np.random.uniform(0, 0.1), 0.14)
+def fx_parade(a, d, c, L): put(sfx.war_drums(d, 80), a, 0.15); put(sfx.conch_horn(1.6), a + 0.3, 0.18); put(sfx.elephant_trumpet(1.2, 0.2), a + 1.2, 0.18)
+def fx_reveal(a, d, c, L): put(sfx.gong(70, 4.0), a + 0.2, 0.35)
+def fx_flag(a, d, c, L): put(sfx.drum(55, 0, True), a + 0.2, 0.3)
+def fx_next(a, d, c, L): put(sfx.drum(50, 0, True), a + 0.3, 0.35); put(sfx.gong(90), a + 0.3, 0.25)
+
+
+RECIPES = {'s08_hero': fx_hero, 's10_army': fx_army, 's14_boat': fx_boat, 's13_clash': fx_clash,
+           's30_title': fx_title, 's20_divided': fx_divided, 's31_hero': fx_shero, 's21_elephant': fx_elephant, 's22_leap': fx_leap,
+           's23_crown': fx_crown, 's24_dream': fx_dream, 's25_stone': fx_stone, 's26_build': fx_build, 's27_parade': fx_parade,
+           's28_reveal': fx_reveal, 's29_flag': fx_flag, 's39_next': fx_next}
 
 put(sfx.drone(total, 55), 0, 0.14)
 for s in shots:

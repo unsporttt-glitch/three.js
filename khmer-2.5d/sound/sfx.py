@@ -192,3 +192,19 @@ def king_call(sec=2.2):
     d = drum(48, 0, True); out[:len(d)] += d * 0.9
     c = conch_horn(sec); st = int(0.12 * SR); out[st:st + len(c)] += c * 0.9
     return out
+
+
+def elephant_trumpet(sec=1.3, pan=0.0):
+    """Elephant call: brassy rising-then-falling sweep with vibrato and breath."""
+    t = _t(sec); f = 420 + 380 * np.sin(np.pi * t / sec) ** 0.6 + 18 * np.sin(2 * np.pi * 7 * t)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = sum(np.sin(ph * k) / k ** 0.8 for k in range(1, 9))
+    x = np.tanh(x * 1.6) + 0.25 * _bp(np.random.randn(len(t)), 600, 3000)
+    env = np.minimum(1, t / 0.08) * np.exp(-((t - sec * 0.45) / (sec * 0.6)) ** 2)
+    return reverb(stereo(norm(x * env, 0.8), pan), 1.2, 0.2)
+
+
+def chisel(pan=0.0):
+    """One chisel tap on sandstone: click + short stony ring."""
+    t = _t(0.25); x = _hp(np.random.randn(len(t)), 2500) * np.exp(-t * 90) + 0.4 * np.sin(2 * np.pi * 3100 * t) * np.exp(-t * 40)
+    return stereo(norm(x, 0.7), pan)
