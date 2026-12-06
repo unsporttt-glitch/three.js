@@ -1,0 +1,162 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Graphic-novel style test: original king figure (costume from the user's reference photo, pose: hands on hips),
+// flat colour + one hard cel-shadow tone, dark brown ink outline, realistic proportions, painted background.
+const c = document.getElementById('c'), g = c.getContext('2d'); const W = 1080, H = 1920, cx = 540;
+const INK = '#1b120d';
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function P(pts) { g.beginPath(); g.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) { const p = pts[i]; if (p.length === 6) g.bezierCurveTo(...p); else if (p.length === 4) g.quadraticCurveTo(...p); else g.lineTo(...p); } g.closePath(); }
+function inkLine(w = 4.5) { g.lineWidth = w; g.strokeStyle = INK; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); }
+// fill shape with base, then a hard cel shadow on the side away from the light (right), cut by a curve
+function cel(pts, base, shadow, cut, w = 4.5) {
+  P(pts); g.fillStyle = base; g.fill();
+  if (shadow && cut) { g.save(); P(pts); g.clip(); g.fillStyle = shadow; g.beginPath(); cut(); g.fill(); g.restore(); }
+  P(pts); inkLine(w);
+}
+const SK = ['#b07850', '#83543a'], GOLD = ['#c99a45', '#8a6326', '#ecd08a'], BLUE = ['#2e4a86', '#1c2f5a'], HAIR = '#18110d';
+// ---------------- painted background ----------------
+function blot(x, y, r, col, a) { g.globalAlpha = a; g.fillStyle = col; g.beginPath(); g.ellipse(x, y, r, r * (0.5 + rnd() * 0.4), rnd() * 3, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+const sky = g.createLinearGradient(0, 0, 0, 1100); sky.addColorStop(0, '#7b879a'); sky.addColorStop(0.6, '#b9b4ab'); sky.addColorStop(1, '#d9c9a8');
+g.fillStyle = sky; g.fillRect(0, 0, W, H);
+for (let i = 0; i < 520; i++) { const x = rnd() * W, y = rnd() * 760, L = 60 + rnd() * 200; g.globalAlpha = 0.07 + rnd() * 0.06; g.strokeStyle = rnd() < 0.55 ? '#e2dccf' : '#8e97a8'; g.lineWidth = 8 + rnd() * 22; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + L / 2, y - 6 + rnd() * 12, x + L, y + rnd() * 10 - 5); g.stroke(); } g.globalAlpha = 1;   // painted clouds
+// distant temple towers (ink + flat, muted)
+function tower(x, base, w, h, col, sh) {
+  const pts = [[x - w, base], [x - w, base - h * 0.35], [x - w * 0.9, base - h * 0.75, x - w * 0.35, base - h * 0.96], [x, base - h], [x + w * 0.35, base - h * 0.96, x + w * 0.9, base - h * 0.75, x + w, base - h * 0.35], [x + w, base]];
+  cel(pts, col, sh, () => { g.rect(x + w * 0.15, base - h - 10, w * 2, h + 20); }, 3);
+  g.strokeStyle = 'rgba(27,18,13,.55)'; g.lineWidth = 2; for (let k = 1; k < 9; k++) { const y = base - h * 0.35 - k * h * 0.07, ww = w * (1 - k * 0.07); g.beginPath(); g.moveTo(x - ww, y); g.lineTo(x + ww, y); g.stroke(); }
+  g.fillStyle = '#3a2e26'; g.fillRect(x - w * 0.18, base - h * 0.3, w * 0.36, h * 0.3); 
+}
+cel([[60, 1060], [1020, 1060], [1020, 980], [60, 980]], '#a08d70', '#857257', () => g.rect(600, 960, 500, 120), 3);   // terrace
+tower(300, 990, 70, 430, '#a8977a', '#8a7a60'); tower(780, 990, 70, 430, '#a8977a', '#8a7a60'); tower(540, 990, 95, 600, '#b09f80', '#8f7e62');
+for (let i = 0; i < 70; i++) blot(rnd() * W, 600 + rnd() * 450, 20 + rnd() * 40, '#6a5a48', 0.05);
+g.strokeStyle = 'rgba(27,18,13,.3)'; g.lineWidth = 1.5; for (let y = 990; y < 1060; y += 14) { g.beginPath(); g.moveTo(60, y); g.lineTo(1020, y); g.stroke(); for (let x = 60 + (y % 28); x < 1020; x += 46) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 14); g.stroke(); } }
+for (let i = 0; i < 26; i++) { const x = i * 44 + rnd() * 20, y = 1062; [0, 1, 2].forEach(k => { g.beginPath(); g.ellipse(x + k * 14, y - 8 - k * 6, 26, 18, 0, 0, Math.PI * 2); g.fillStyle = k % 2 ? '#56683e' : '#46573a'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke(); }); }
+// palms (painted, inked)
+function palm(x, base, h, s) {
+  g.beginPath(); g.moveTo(x - 7 * s, base); g.lineTo(x - 4 * s, base - h); g.lineTo(x + 4 * s, base - h); g.lineTo(x + 7 * s, base); g.closePath(); g.fillStyle = '#4a3a2c'; g.fill(); inkLine(3);
+  for (let i = 0; i < 20; i++) { const a = -Math.PI * 1.02 + i / 19 * Math.PI * 1.04, L = (80 + rnd() * 40) * s;
+    g.save(); g.translate(x, base - h); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.5, -14 * s, L, 10 * s); g.quadraticCurveTo(L * 0.5, 12 * s, 0, 0);
+    g.fillStyle = i % 3 ? '#56683e' : '#3f5030'; g.fill(); inkLine(2.5); g.restore(); }
+}
+palm(90, 1120, 520, 1.2); palm(990, 1150, 560, 1.3); palm(180, 1080, 380, 0.9);
+// ground
+const gr = g.createLinearGradient(0, 1060, 0, H); gr.addColorStop(0, '#b5a07c'); gr.addColorStop(1, '#8f7a58'); g.fillStyle = gr; g.fillRect(0, 1060, W, H - 1060);
+for (let i = 0; i < 400; i++) blot(rnd() * W, 1070 + rnd() * 850, 10 + rnd() * 40, rnd() < 0.5 ? '#7a6548' : '#c8b490', 0.1);
+g.strokeStyle = 'rgba(27,18,13,.35)'; g.lineWidth = 2; for (let i = 0; i < 60; i++) { const x = rnd() * W, y = 1100 + rnd() * 800; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 20 + rnd() * 30, y + rnd() * 4); g.stroke(); }
+// shadow on the ground
+g.globalAlpha = 0.3; g.fillStyle = '#3a2a1e'; g.beginPath(); g.ellipse(cx + 40, 1838, 230, 40, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+
+// ---------------- the king ----------------
+// legs (calves below the sampot) + bare feet
+[-1, 1].forEach(s => {
+  const k = cx + s * 62, a = cx + s * 70;
+  cel([[k - 50, 1430], [k + 50, 1430], [k + s * 0 + 52, 1500, k + 56, 1560], [k + 50, 1640, a + 26, 1760], [a - 26, 1760], [k - 50, 1640, k - 54, 1560], [k - 52, 1500, k - 50, 1430]], SK[0], SK[1], () => g.rect(k + 14, 1400, 80, 400));
+  g.strokeStyle = SK[1]; g.lineWidth = 3; g.beginPath(); g.moveTo(k - 16, 1500); g.quadraticCurveTo(k, 1512, k + 16, 1500); g.stroke();
+  // foot (front view, toes)
+  cel([[a - 28, 1760], [a + 28, 1760], [a + s * 18 + 40, 1800, a + s * 26 + 34, 1832], [a - 30 + s * 8, 1836], [a - 38, 1806, a - 28, 1760]], SK[0], SK[1], () => g.rect(a + 10, 1750, 60, 100));
+  g.strokeStyle = INK; g.lineWidth = 2.5; for (let t = 0; t < 4; t++) { const tx = a + s * (6 + t * 11) - (s < 0 ? 0 : 0); g.beginPath(); g.moveTo(tx, 1822); g.lineTo(tx, 1834); g.stroke(); }
+  cel([[a - 30, 1748], [a + 30, 1748], [a + 30, 1758], [a - 30, 1758]], GOLD[0], null, null, 2.5);   // thin anklet
+});
+// torso (V shape, slight S curve), arms akimbo drawn behind/around
+const sh = 735, waist = 1080;
+// arms: upper arm drawn behind the torso, forearm (to the hand on the hip) drawn in front of it
+const ARMS = [-1, 1].map(s => ({ s, E: [cx + s * 292, 955], Hh: [cx + s * 152, 1098] }));
+ARMS.forEach(({ s, E }) => {
+  cel([[cx + s * 120, sh - 22], [cx + s * 212, sh - 18, cx + s * 230, sh + 60], [cx + s * 262, sh + 140, E[0] + s * 26, E[1] - 8], [E[0] + s * 8, E[1] + 34], [E[0] - s * 40, E[1] + 30],
+       [E[0] - s * 74, sh + 210, cx + s * 160, sh + 140]], SK[0], SK[1],
+      s > 0 ? () => { g.moveTo(cx + 200, sh); g.bezierCurveTo(cx + 230, sh + 80, E[0] - 10, E[1] - 60, E[0] - 30, E[1] + 40); g.lineTo(E[0] + 100, E[1] + 60); g.lineTo(cx + 320, sh - 40); }
+            : () => { g.moveTo(cx - 175, sh + 140); g.bezierCurveTo(cx - 220, sh + 200, E[0] + 40, E[1] - 20, E[0] - 10, E[1] + 40); g.lineTo(E[0] + 90, E[1] + 80); g.lineTo(cx - 150, sh + 160); });
+  // armband with a small kbach point
+  cel([[cx + s * 196, sh + 86], [cx + s * 250, sh + 104], [cx + s * 244, sh + 138], [cx + s * 188, sh + 120]], GOLD[0], GOLD[1], () => g.rect(cx + s * 222 - (s < 0 ? 40 : 0), sh + 80, 40, 70), 3.5);
+  cel([[cx + s * 222, sh + 112], [cx + s * 238, sh + 160], [cx + s * 214, sh + 128]], GOLD[0], null, null, 2.5);
+});
+function forearms() { ARMS.forEach(({ s, E, Hh }) => {
+  const A = [E[0] - s * 4, E[1] + 6], B = [Hh[0] + s * 30, Hh[1] - 8], dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+  const at = (t, w) => [A[0] + dx * t + nx * w, A[1] + dy * t + ny * w];
+  const fa = [at(0, 40), [...at(0.35, 50), ...at(1, 28)], at(1, -28), [...at(0.35, -44), ...at(0, -40)]];
+  cel(fa, SK[0], SK[1], () => { const p0 = at(0, s > 0 ? 6 : -6), p1 = at(1, s > 0 ? 4 : -4); g.moveTo(...p0); g.lineTo(...p1); g.lineTo(p1[0] + nx * s * 80, p1[1] + ny * s * 80); g.lineTo(p0[0] + nx * s * 80, p0[1] + ny * s * 80); });
+  // wide engraved cuff near the wrist
+  const c0 = at(0.55, 0), c1 = at(0.85, 0);
+  cel([at(0.55, 48), at(0.85, 38), at(0.85, -38), at(0.55, -46)], GOLD[0], GOLD[1], () => { g.moveTo(...at(0.5, s > 0 ? 0 : 0)); g.lineTo(...at(0.9, 0)); g.lineTo(...at(0.9, s * 60)); g.lineTo(...at(0.5, s * 60)); }, 3.5);
+  g.strokeStyle = GOLD[1]; g.lineWidth = 2; [0.62, 0.7, 0.78].forEach(t => { g.beginPath(); g.moveTo(...at(t, 44)); g.lineTo(...at(t, -42)); g.stroke(); });
+}); }
+// torso
+cel([[cx - 60, sh - 25], [cx - 150, sh - 20, cx - 182, sh + 20], [cx - 200, sh + 110, cx - 178, sh + 190], [cx - 150, 950, cx - 132, waist], [cx + 132, waist], [cx + 150, 950, cx + 178, sh + 190], [cx + 200, sh + 110, cx + 182, sh + 20], [cx + 150, sh - 20, cx + 60, sh - 25]],
+  SK[0], SK[1], () => { g.moveTo(cx + 120, sh - 40); g.bezierCurveTo(cx + 170, 820, cx + 110, 950, cx + 118, waist + 20); g.lineTo(cx + 260, waist + 20); g.lineTo(cx + 260, sh - 40); });
+// muscle lines (few, like the reference)
+g.strokeStyle = INK; g.lineWidth = 3;
+g.beginPath(); g.moveTo(cx - 150, 905); g.bezierCurveTo(cx - 100, 935, cx - 40, 935, cx - 6, 912); g.moveTo(cx + 6, 912); g.bezierCurveTo(cx + 40, 935, cx + 100, 935, cx + 150, 905); g.stroke();
+g.lineWidth = 2.5; g.beginPath(); g.moveTo(cx, 950); g.lineTo(cx, 1040); [970, 1010].forEach(y => { g.moveTo(cx - 52, y); g.quadraticCurveTo(cx - 26, y + 6, cx - 6, y); g.moveTo(cx + 6, y); g.quadraticCurveTo(cx + 26, y + 6, cx + 52, y); }); g.stroke();
+g.beginPath(); g.ellipse(cx, 1052, 5, 8, 0, 0, Math.PI * 2); g.fillStyle = INK; g.fill();
+forearms();
+// hands on hips (fists resting, fingers forward)
+[-1, 1].forEach(s => { const x = cx + s * 150, y = 1100; cel([[x - 32, y - 30], [x + 32, y - 34], [x + 40, y + 10, x + 26, y + 40], [x - 26, y + 40], [x - 40, y + 10, x - 32, y - 30]], SK[0], SK[1], () => g.rect(x + (s > 0 ? 6 : 6), y - 40, 50, 90), 4);
+  g.strokeStyle = INK; g.lineWidth = 2.2; [-14, 0, 14].forEach(d => { g.beginPath(); g.moveTo(x + d, y + 8); g.lineTo(x + d, y + 34); g.stroke(); }); });
+// sampot: blue silk, wrapped, to just below the knee, gold kbach hem, front pleated gold-edged panel
+const sp = [[cx - 150, waist - 20], [cx + 150, waist - 20], [cx + 160, 1250, cx + 150, 1450], [cx + 40, 1470], [cx, 1430], [cx - 40, 1470], [cx - 150, 1450], [cx - 160, 1250, cx - 150, waist - 20]];
+cel(sp, BLUE[0], BLUE[1], () => { g.moveTo(cx + 40, waist); g.bezierCurveTo(cx + 90, 1200, cx + 60, 1350, cx + 80, 1480); g.lineTo(cx + 200, 1480); g.lineTo(cx + 200, waist); });
+g.save(); P(sp); g.clip();
+g.fillStyle = GOLD[0]; g.fillRect(cx - 170, 1400, 340, 42); g.strokeStyle = INK; g.lineWidth = 2.5; g.strokeRect(cx - 170, 1400, 340, 42);
+for (let x = cx - 160; x < cx + 160; x += 30) { g.beginPath(); g.moveTo(x, 1438); g.quadraticCurveTo(x + 8, 1412, x + 15, 1404); g.quadraticCurveTo(x + 22, 1412, x + 30, 1438); g.strokeStyle = GOLD[1]; g.lineWidth = 2; g.stroke(); }
+g.strokeStyle = 'rgba(20,25,50,.55)'; g.lineWidth = 2.5; [-110, -70, 70, 115].forEach(d => { g.beginPath(); g.moveTo(cx + d * 0.7, waist + 10); g.quadraticCurveTo(cx + d, 1250, cx + d * 1.05, 1400); g.stroke(); });
+// small gold flower pattern on the silk
+g.fillStyle = 'rgba(214,170,80,.55)'; for (let y = waist + 40; y < 1390; y += 46) for (let x = cx - 140 + ((y / 46) % 2) * 23; x < cx + 150; x += 46) { g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill(); }
+g.restore();
+cel([[cx - 24, waist], [cx + 24, waist], [cx + 30, 1420], [cx, 1440], [cx - 30, 1420]], GOLD[0], GOLD[1], () => g.rect(cx + 4, waist, 40, 460), 3.5);   // front panel
+// belt
+cel([[cx - 154, waist - 40], [cx + 154, waist - 40], [cx + 152, waist + 4], [cx - 152, waist + 4]], GOLD[0], GOLD[1], () => g.rect(cx + 60, waist - 50, 120, 60), 3.5);
+g.fillStyle = '#8e1c1c'; g.beginPath(); g.ellipse(cx, waist - 18, 13, 16, 0, 0, Math.PI * 2); g.fill(); inkLine(2.5);
+// chest band (under the pecs) with a small pendant
+cel([[cx - 172, 930], [cx + 172, 930], [cx + 166, 958], [cx - 166, 958]], GOLD[0], GOLD[1], () => g.rect(cx + 60, 920, 120, 50), 3.5);
+cel([[cx - 22, 958], [cx + 22, 958], [cx, 1000]], GOLD[0], GOLD[1], () => g.rect(cx, 950, 30, 60), 3);
+// neck
+cel([[cx - 44, 630], [cx + 44, 630], [cx + 54, sh - 10], [cx - 54, sh - 10]], SK[0], SK[1], () => g.rect(cx + 14, 620, 60, 140));
+g.strokeStyle = SK[1]; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 34, 650); g.lineTo(cx - 16, sh - 12); g.moveTo(cx + 34, 650); g.lineTo(cx + 16, sh - 12); g.stroke();
+// broad collar necklace
+const col = [[cx - 170, sh], [cx - 90, sh - 32, cx - 44, sh - 18], [cx, sh - 6, cx + 44, sh - 18], [cx + 90, sh - 32, cx + 170, sh], [cx + 120, sh + 70, cx + 40, sh + 96], [cx, sh + 150], [cx - 40, sh + 96], [cx - 120, sh + 70, cx - 170, sh]];
+cel(col, GOLD[0], GOLD[1], () => { g.rect(cx + 30, sh - 40, 200, 220); });
+g.save(); P(col); g.clip(); g.strokeStyle = GOLD[1]; g.lineWidth = 2;
+for (let r = 0; r < 4; r++) { g.beginPath(); g.moveTo(cx - 160 + r * 8, sh + 6 + r * 20); g.quadraticCurveTo(cx, sh + 40 + r * 26, cx + 160 - r * 8, sh + 6 + r * 20); g.stroke(); }
+for (let k = -6; k <= 6; k++) { const x = cx + k * 22, y = sh + 76 - Math.abs(k) * 7; g.fillStyle = GOLD[2]; g.beginPath(); g.moveTo(x, y + 18); g.quadraticCurveTo(x - 8, y + 4, x, y - 6); g.quadraticCurveTo(x + 8, y + 4, x, y + 18); g.fill(); }
+g.restore(); g.fillStyle = '#8e1c1c'; g.beginPath(); g.ellipse(cx, sh + 112, 10, 13, 0, 0, Math.PI * 2); g.fill(); inkLine(2.5);
+// ---- head ----
+// ears + long gold earrings
+[-1, 1].forEach(s => { cel([[cx + s * 72, 520], [cx + s * 92, 516, cx + s * 94, 548], [cx + s * 88, 586, cx + s * 70, 588]], SK[0], SK[1], null, 3.5);
+  cel([[cx + s * 84, 588], [cx + s * 96, 610], [cx + s * 88, 660], [cx + s * 80, 660], [cx + s * 72, 610]], GOLD[0], GOLD[1], () => g.rect(cx + s * 84 - (s < 0 ? 20 : 0), 580, 20, 90), 2.5); });
+// face: oval with defined jaw and chin
+const face = [[cx - 72, 470], [cx - 80, 540, cx - 70, 590], [cx - 52, 640, cx - 22, 660], [cx, 664], [cx + 22, 660, cx + 52, 640, cx + 70, 590], [cx + 80, 540, cx + 72, 470]];
+cel(face, SK[0], SK[1], () => { g.moveTo(cx + 18, 470); g.bezierCurveTo(cx + 40, 520, cx + 30, 600, cx + 10, 668); g.lineTo(cx + 120, 668); g.lineTo(cx + 120, 470); }, 4);
+// hair: sideburns + short hair under the crown
+g.fillStyle = HAIR; [-1, 1].forEach(s => { P([[cx + s * 72, 470], [cx + s * 74, 530], [cx + s * 64, 540], [cx + s * 60, 478]]); g.fill(); });
+// brows (thick, slightly angled = determined look)
+[-1, 1].forEach(s => { P([[cx + s * 14, 528], [cx + s * 34, 514, cx + s * 62, 516], [cx + s * 62, 524], [cx + s * 36, 524, cx + s * 16, 536]]); g.fillStyle = HAIR; g.fill(); });
+// eyes: small, upper lid heavy line, dark iris
+[-1, 1].forEach(s => { const ex = cx + s * 38, ey = 548;
+  g.beginPath(); g.moveTo(ex - 18, ey); g.quadraticCurveTo(ex, ey - 9, ex + 18, ey - 1); g.quadraticCurveTo(ex, ey + 7, ex - 18, ey); g.fillStyle = '#e8dccb'; g.fill();
+  g.fillStyle = '#20140d'; g.beginPath(); g.arc(ex + s * 1, ey - 1, 6.5, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.moveTo(ex - 20, ey + 1); g.quadraticCurveTo(ex, ey - 11, ex + 20, ey - 1); inkLine(3.5);
+  g.beginPath(); g.moveTo(ex - 14, ey + 7); g.quadraticCurveTo(ex, ey + 10, ex + 14, ey + 5); g.strokeStyle = SK[1]; g.lineWidth = 2; g.stroke(); });
+// nose: side line + nostrils
+g.beginPath(); g.moveTo(cx - 6, 548); g.bezierCurveTo(cx - 10, 570, cx - 16, 588, cx - 18, 598); g.quadraticCurveTo(cx - 8, 606, cx, 602); g.quadraticCurveTo(cx + 10, 606, cx + 18, 598); inkLine(3);
+// mustache (thin) + lips
+g.fillStyle = HAIR; P([[cx - 4, 614], [cx - 24, 612, cx - 36, 626], [cx - 22, 620, cx - 4, 620]]); g.fill(); P([[cx + 4, 614], [cx + 24, 612, cx + 36, 626], [cx + 22, 620, cx + 4, 620]]); g.fill();
+g.beginPath(); g.moveTo(cx - 22, 630); g.quadraticCurveTo(cx, 627, cx + 22, 630); inkLine(3);
+g.beginPath(); g.moveTo(cx - 14, 638); g.quadraticCurveTo(cx, 644, cx + 14, 638); g.strokeStyle = SK[1]; g.lineWidth = 3; g.stroke();
+// ---- crown (mokot): ear flaps, band, tiered spire ----
+[-1, 1].forEach(s => cel([[cx + s * 70, 488], [cx + s * 96, 494], [cx + s * 94, 560], [cx + s * 76, 548]], GOLD[0], GOLD[1], s > 0 ? () => g.rect(cx + 70, 480, 40, 90) : null, 3));
+cel([[cx - 96, 500], [cx - 92, 456], [cx, 446], [cx + 92, 456], [cx + 96, 500], [cx, 490]], GOLD[0], GOLD[1], () => g.rect(cx + 30, 440, 80, 70), 3.5);
+g.fillStyle = '#8e1c1c'; g.beginPath(); g.ellipse(cx, 474, 9, 11, 0, 0, Math.PI * 2); g.fill(); inkLine(2);
+let y = 452; const tiers = 8;
+for (let i = 0; i < tiers; i++) { const w = 86 * Math.pow(1 - i / tiers, 0.85) + 10, nw = 86 * Math.pow(1 - (i + 1) / tiers, 0.85) + 10, h = 24;
+  cel([[cx - w, y], [cx + w, y], [cx + nw + 6, y - h + 4], [cx + nw, y - h], [cx - nw, y - h], [cx - nw - 6, y - h + 4]], GOLD[0], GOLD[1], () => g.rect(cx + w * 0.35, y - h - 2, 100, h + 4), 3);
+  g.strokeStyle = GOLD[1]; g.lineWidth = 1.6; for (let x = -w + 10; x < w - 6; x += 12) { g.beginPath(); g.moveTo(cx + x, y - 4); g.lineTo(cx + x + 3, y - h + 8); g.stroke(); }
+  y -= h; }
+cel([[cx - 12, y], [cx - 14, y - 50, cx, y - 92], [cx + 14, y - 50, cx + 12, y]], GOLD[0], GOLD[1], () => g.rect(cx + 2, y - 100, 20, 110), 3);
+// paper grain over everything (light), stronger on the background
+const n = document.createElement('canvas'); n.width = n.height = 256; const nc = n.getContext('2d'); const d = nc.createImageData(256, 256);
+for (let i = 0; i < d.data.length; i += 4) { const v = 128 + (Math.random() - 0.5) * 70; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } nc.putImageData(d, 0, 0);
+g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.12; g.fillStyle = g.createPattern(n, 'repeat'); g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+window.done = true;
+</script></body></html>
