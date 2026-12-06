@@ -54,7 +54,8 @@ export default function (cfg = {}) {
     tw.scale.y = 0.55 + 0.25 * k; H.tick(t);
     carvers.forEach((c, i) => { if (Math.floor(t * 3 + i * 0.5) % 2 !== c.up) { c.up = Math.floor(t * 3 + i * 0.5) % 2; c.draw({ armR: c.up ? [-2.4, -2.2] : [-1.2, -0.6], hammerAng: c.up ? 2.6 : 1.4 }); } });
     camera.fov = 46; camera.updateProjectionMatrix();
-    camera.position.set(-2 + 6 * k, 3 + 2 * k, 12 - 2 * k); camera.lookAt(2 * k, 5, -20);
+    if (cfg.mode === 'relief') { camera.position.set(3.6 + 0.8 * k, 3.2, 8.5 - 2.5 * k); camera.lookAt(5.2, 3.0, 1); }   // close on the carved apsara
+    else { camera.position.set(-2 + 6 * k, 3 + 2 * k, 12 - 2 * k); camera.lookAt(2 * k, 5, -20); }
     cards.forEach(c => c.face(camera)); relief.card.lookAt(camera.position.x * 0.3, relief.card.position.y, 20);
     cap(t); ticks(scene, t); renderer.render(scene, camera);
   };

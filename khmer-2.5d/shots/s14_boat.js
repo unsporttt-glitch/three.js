@@ -76,7 +76,7 @@ export default function (cfg = {}) {
   const boat = warBoat(scene, { x: 0, z: 0 });
   const rowers = [];
   for (let i = -4; i <= 2; i++) rowers.push(hero(scene, { role: 'soldier', x: i * 2.1 + 0.2, y: 2.0, z: 0.6 - (i % 2) * 0.9, h: 2.6, tint: '#ffe8d8' }));
-  const prince = hero(scene, { role: 'prince', pose: 'point', flip: true, x: 9.4, y: 2.0, z: 0.3, h: 4.2, tint: '#fff4ec' });
+  const prince = hero(scene, { role: 'prince', pose: 'point', flip: true, mustache: !!cfg.king, x: 9.4, y: 2.0, z: 0.3, h: 4.2, tint: '#fff4ec' });
   parasol(scene, 7.6, 2.0, -0.6);
   [...rowers, prince].forEach(r => { r.baseY = r.card.position.y; });
   // enemy (Cham) boats ahead in the distance

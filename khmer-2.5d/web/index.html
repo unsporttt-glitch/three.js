@@ -22,6 +22,13 @@ const mod = await import(`../shots/${shot}.js`);
 await document.fonts.load('800 92px "Kantumruy Pro"'); await document.fonts.load('96px Moul');
 const cfgParam = new URLSearchParams(location.search).get('cfg');
 const render = mod.default(cfgParam ? JSON.parse(cfgParam) : {}); window.duration = mod.duration;
-window.renderAt = (t) => { render(t); return true; };
+const cfg = cfgParam ? JSON.parse(cfgParam) : {}, v = cfg.v || 0, st = document.getElementById('stage'), cap = document.getElementById('cap');
+window.renderAt = (t) => {
+  render(t);
+  const k = Math.min(1, t / (cfg.dur || mod.duration || 3)), z = (v >= 2) ? 1.06 + 0.1 * k : 1, m = (v % 2) ? -1 : 1;
+  st.style.transformOrigin = '50% 45%'; st.style.transform = `scale(${m * z}, ${z})`;
+  if (cap.firstChild) { cap.style.fontSize = ''; const w = cap.getBoundingClientRect().width; if (w > 1000) cap.style.fontSize = Math.floor(92 * 1000 / w) + 'px'; }
+  return true;
+};
 window.ready = true;
 </script></body></html>

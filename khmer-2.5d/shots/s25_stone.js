@@ -33,14 +33,14 @@ export default function (cfg = {}) {
   const yard = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshToonMaterial({ color: '#c8b088' })); yard.rotation.x = -Math.PI / 2; yard.position.set(200, 0.1, -10); scene.add(yard);
   for (let i = 0; i < 6; i++) sugarPalm(scene, { x: 185 + i * 6, z: -30 - (i % 2) * 5, s: 1.3, trunk: '#5a4a3a', leaf: '#4c6a3a' });
   const H2 = haul(scene, { x: 196, z: -6, n: 2, dir: 1, speed: 0.8 });
-  const SW = 0.55 * duration;
+  const SW = cfg.mode === 'haul' ? 0 : cfg.mode === 'canal' ? 999 : 0.55 * duration;
   const cap = captions(cfg.caps || []); document.getElementById('cap').style.top = '1620px';
   return (t) => {
     const k = smooth(clamp01(t / duration));
     rafts.forEach(({ g, w, z0 }, i) => { g.position.z = z0 + t * 1.6; g.position.y = Math.sin(t * 1.5 + i) * 0.05; w.card.position.set(g.position.x + 0.9, 0.35 + 1.3, g.position.z + 3); });
     H2.tick(Math.max(0, t - SW));
     if (t < SW) { camera.fov = 46; camera.position.set(5 - 3 * k, 4.5 + 1.5 * k, 10); camera.lookAt(0, 1.5, -18); }
-    else { const q = smooth(clamp01((t - SW) / (duration - SW))); camera.fov = 48; camera.position.set(194 + 3 * q, 4.5, 12); camera.lookAt(196 + 3 * q, 3.5, -8); }
+    else { const q = smooth(clamp01((t - SW) / (duration - SW))); camera.fov = 48; camera.position.set(191 + 3 * q, 4.5, 13); camera.lookAt(193 + 3 * q, 3.0, -8); }
     camera.updateProjectionMatrix();
     rafts.forEach(r => r.w.face(camera)); H2.cards.forEach(c => c.face(camera));
     cap(t); ticks(scene, t); renderer.render(scene, camera);

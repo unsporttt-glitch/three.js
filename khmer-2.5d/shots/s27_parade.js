@@ -23,7 +23,7 @@ export default function (cfg = {}) {
   const cap = captions(cfg.caps || []); document.getElementById('cap').style.top = '1620px';
   let f = 0;
   return (t) => {
-    const k = smooth(clamp01(t / duration)), c = smooth(clamp01((t - 0.8) / 1.4));
+    const k = smooth(clamp01(t / duration)), c = cfg.relief ? smooth(clamp01((t - 0.6 * duration) / 1.4)) : 1;   // relief: carved-stone look, comes to colour late
     st.style.filter = `grayscale(${1 - c}) sepia(${0.9 * (1 - c)}) contrast(${1 + 0.2 * (1 - c)})`;
     parade.position.x = -3 + t * 0.9;
     if (f++ % 2 === 0) E.draw({ step: t * 0.6 });

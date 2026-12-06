@@ -53,7 +53,7 @@ for line in ep['lines']:
     caps = [{'t0': round(float(edges[i]) if i else 0, 3), 't1': round(float(edges[i + 1]) if i < len(chunks) - 1 else 99, 3),
              'text': c, 'hl': bool(h)} for i, (c, h) in enumerate(chunks)]
     cfg = {'dur': round(dur, 3), 'caps': caps}
-    for k in ('title', 'next', 'recap'):          # per-line extras passed to the shot
+    for k in ('title', 'next', 'recap', 'v', 'mode', 'relief', 'king'):          # per-line extras passed to the shot
         if k in line: cfg[k] = line[k]
     if call:
         cfg['raiseAt'] = round(PRE + L + 0.25, 3)
