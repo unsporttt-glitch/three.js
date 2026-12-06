@@ -7,7 +7,8 @@
 import * as THREE from './three.module.js';
 import { goldFill, flame, beads, band } from './kbach.js';
 
-const INK = '#2a160c';
+const INK = '#1e130e';
+const HS = 0.64;   // head scale: realistic proportions (about 7 heads tall)
 const SKIN = { base: '#c98c5e', shade: '#9a6440', light: '#e8b88a' };
 
 // ---------- drawing helpers ----------
@@ -39,13 +40,34 @@ function seg(g, x0, y0, x1, y1, w0, w1, col = SKIN) {
   const mx = Math.min(x0, x1) - w0, Mx = Math.max(x0, x1) + w0;
   shade(g, col.base, col.shade, col.light, mx, Mx, { cut: 0.62 }); ink(g, 6);
 }
-function arm(g, sx, sy, a1, a2, L1 = 290, L2 = 260) {
+// one continuous limb contour: root -> mid joint -> end, with muscle bulges (bicep/forearm or thigh/calf)
+function limb(g, P0, P1, P2, w, col = SKIN) {
+  const [w0, wb, wj, wf, w2] = w;
+  const n = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [-dy / L, dx / L]; };
+  const n1 = n(P0, P1), n2 = n(P1, P2), nj = [(n1[0] + n2[0]) / 2, (n1[1] + n2[1]) / 2];
+  const at = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
+  const off = (p, nn, d) => [p[0] + nn[0] * d, p[1] + nn[1] * d];
+  const b1 = at(P0, P1, 0.42), f1 = at(P1, P2, 0.3);
+  g.beginPath();
+  let p = off(P0, n1, w0 / 2); g.moveTo(p[0], p[1]);
+  let c = off(b1, n1, wb / 2 * 1.12), e = off(P1, nj, wj / 2); g.quadraticCurveTo(c[0], c[1], e[0], e[1]);
+  c = off(f1, n2, wf / 2 * 1.1); e = off(P2, n2, w2 / 2); g.quadraticCurveTo(c[0], c[1], e[0], e[1]);
+  const a2 = Math.atan2(P2[1] - P1[1], P2[0] - P1[0]); g.arc(P2[0], P2[1], w2 / 2, a2 + Math.PI / 2, a2 - Math.PI / 2, true);
+  c = off(f1, n2, -wf / 2); e = off(P1, nj, -wj / 2); g.quadraticCurveTo(c[0], c[1], e[0], e[1]);
+  c = off(b1, n1, -wb / 2); e = off(P0, n1, -w0 / 2); g.quadraticCurveTo(c[0], c[1], e[0], e[1]);
+  g.closePath();
+  const xs = [P0[0], P1[0], P2[0]]; shade(g, col.base, col.shade, col.light, Math.min(...xs) - w0, Math.max(...xs) + w0, { cut: 0.64, grainA: 0.04 }); ink(g, 5);
+  // soft joint crease
+  g.beginPath(); const k1 = off(P1, nj, -wj * 0.25), k2 = off(P1, nj, wj * 0.05); g.moveTo(k1[0], k1[1]); g.lineTo(k2[0], k2[1]); g.strokeStyle = col.shade; g.lineWidth = 4; g.stroke();
+}
+function arm(g, sx, sy, a1, a2, L1 = 300, L2 = 270) {
   const ex = sx + Math.sin(a1) * L1, ey = sy + Math.cos(a1) * L1;
   const hx = ex + Math.sin(a2) * L2, hy = ey + Math.cos(a2) * L2;
-  seg(g, sx, sy, ex, ey, 118, 88); seg(g, ex, ey, hx, hy, 88, 66);
+  limb(g, [sx, sy], [ex, ey], [hx, hy], [124, 108, 74, 84, 58]);
   return { ex, ey, hx, hy };
 }
-function hand(g, x, y, r = 46) { g.beginPath(); g.ellipse(x, y + 6, r * 0.85, r, 0, 0, Math.PI * 2); shade(g, SKIN.base, SKIN.shade, SKIN.light, x - r, x + r, { grain: false }); ink(g, 6); }
+function hand(g, x, y, r = 40) { g.beginPath(); g.ellipse(x, y + 8, r * 0.78, r * 1.05, 0, 0, Math.PI * 2); shade(g, SKIN.base, SKIN.shade, SKIN.light, x - r, x + r, { grain: false }); ink(g, 5);
+  g.strokeStyle = SKIN.shade; g.lineWidth = 3; [-12, 0, 12].forEach(d => { g.beginPath(); g.moveTo(x + d, y + 14); g.lineTo(x + d * 1.1, y + 40); g.stroke(); }); }
 function bangle(g, a, t, w = 70, gold = true) {
   const bx = a.ex + (a.hx - a.ex) * t, by = a.ey + (a.hy - a.ey) * t;
   g.save(); g.translate(bx, by); g.rotate(-Math.atan2(a.hx - a.ex, a.hy - a.ey));
@@ -68,23 +90,40 @@ function head(g, cx, o) {
   poly(g, [[cx - w, 480], [cx - w - 6, 600, cx - w + 22, 650], [cx - 52, chin, cx, chin + 4], [cx + 52, chin, cx + w - 22, 650], [cx + w + 6, 600, cx + w, 480], [cx, top - 40, cx - w, 480]]);
   shade(g, SKIN.base, SKIN.shade, SKIN.light, cx - w, cx + w, { cut: 0.7, grainA: 0.05 }); ink(g, 7);
   g.fillStyle = '#16100c'; poly(g, [[cx - w - 4, 520], [cx - w + 10, top - 10, cx, top - 18], [cx + w - 10, top - 10, cx + w + 4, 520], [cx + w - 30, 455, cx + 30, 445], [cx - 70, 452, cx - w - 4, 520]]); g.fill(); ink(g, 6);
-  const lk = (o.look || 0) * 6;
+  const lk = (o.look || 0) * 5, fem = !!o.female;
+  // cheekbone + jaw shadow (realistic face planes)
+  g.save(); poly(g, [[cx - w, 480], [cx - w - 6, 600, cx - w + 22, 650], [cx - 52, chin, cx, chin + 4], [cx + 52, chin, cx + w - 22, 650], [cx + w + 6, 600, cx + w, 480], [cx, top - 40, cx - w, 480]]); g.clip();
+  g.globalAlpha = 0.35; g.fillStyle = SKIN.shade; poly(g, [[cx + 70, 600], [cx + 120, 600], [cx + 100, 680], [cx + 40, 715], [cx + 60, 660]]); g.fill();
+  g.beginPath(); g.ellipse(cx, 715, 60, 14, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; g.restore();
+  // brows
   g.fillStyle = '#1c120c';
-  [-1, 1].forEach(s => { poly(g, [[cx + s * 22, 548], [cx + s * 58, 528, cx + s * 98, 536], [cx + s * 96, 546], [cx + s * 58, 542, cx + s * 22, 560]]); g.fill(); });
+  [-1, 1].forEach(s => { const t = fem ? 5 : 9; poly(g, [[cx + s * 24, 552], [cx + s * 60, 534, cx + s * 100, 544], [cx + s * 98, 544 + t * 0.6], [cx + s * 60, 540 + t, cx + s * 24, 552 + t]]); g.fill(); });
+  // eyes: narrower almond, heavy upper lid, lower lid line, smaller iris
   [-1, 1].forEach(s => {
-    const ex = cx + s * 58, eye = () => poly(g, [[ex - 30, 578], [ex, 560, ex + 30, 578], [ex, 594, ex - 30, 578]]);
-    eye(); g.fillStyle = '#f6efe4'; g.fill();
+    const ex = cx + s * 58, eye = () => poly(g, [[ex - 30, 580], [ex - 4, 564, ex + 30, 578], [ex + 2, 592, ex - 30, 580]]);
+    eye(); g.fillStyle = '#efe4d4'; g.fill();
     g.save(); eye(); g.clip();
-    g.fillStyle = '#3b2212'; g.beginPath(); g.arc(ex + lk, 578, 14, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#0c0705'; g.beginPath(); g.arc(ex + lk, 578, 7, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + lk - 5, 573, 4, 0, Math.PI * 2); g.fill(); g.restore();
-    g.beginPath(); g.moveTo(ex - 32, 579); g.quadraticCurveTo(ex, 556, ex + 32, 577); ink(g, 6);
+    g.fillStyle = '#2e1a0e'; g.beginPath(); g.arc(ex + lk, 579, 11, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#0c0705'; g.beginPath(); g.arc(ex + lk, 579, 5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(ex + lk - 4, 575, 2.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(60,30,15,.35)'; g.fillRect(ex - 40, 560, 80, 9); g.restore();
+    g.beginPath(); g.moveTo(ex - 33, 581); g.quadraticCurveTo(ex - 4, 560, ex + 33, 577); ink(g, fem ? 6 : 5);
+    g.beginPath(); g.moveTo(ex - 26, 586); g.quadraticCurveTo(ex, 596, ex + 24, 584); g.strokeStyle = SKIN.shade; g.lineWidth = 3; g.stroke();
+    g.beginPath(); g.moveTo(ex - 24, 556); g.quadraticCurveTo(ex, 550, ex + 26, 558); g.strokeStyle = SKIN.shade; g.lineWidth = 3; g.stroke();   // lid crease
   });
-  g.beginPath(); g.moveTo(cx + 4, 585); g.quadraticCurveTo(cx + 14, 630, cx + 22, 645); g.quadraticCurveTo(cx + 4, 656, cx - 16, 646); g.strokeStyle = SKIN.shade; g.lineWidth = 6; g.stroke();
-  g.beginPath();
-  if (o.mouth === 'shout') { g.ellipse(cx, 682, 26, 18, 0, 0, Math.PI * 2); g.fillStyle = '#4a1610'; g.fill(); ink(g, 5); }
-  else if (o.mouth === 'smile') { g.moveTo(cx - 30, 676); g.quadraticCurveTo(cx, 694, cx + 30, 676); ink(g, 6); }
-  else { g.moveTo(cx - 30, 682); g.quadraticCurveTo(cx, 676, cx + 30, 682); ink(g, 6); g.beginPath(); g.moveTo(cx - 14, 694); g.quadraticCurveTo(cx, 698, cx + 14, 694); g.strokeStyle = SKIN.shade; g.lineWidth = 4; g.stroke(); }
+  // nose: bridge shade, tip and nostril wings
+  g.strokeStyle = SKIN.shade; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(cx + 10, 585); g.quadraticCurveTo(cx + 16, 615, cx + 20, 636); g.stroke();
+  g.beginPath(); g.moveTo(cx - 26, 640); g.quadraticCurveTo(cx - 30, 652, cx - 14, 654); g.moveTo(cx + 26, 640); g.quadraticCurveTo(cx + 30, 652, cx + 14, 654); g.lineWidth = 4.5; g.strokeStyle = INK; g.stroke();
+  g.fillStyle = 'rgba(40,20,10,.55)'; [-1, 1].forEach(s => { g.beginPath(); g.ellipse(cx + s * 10, 652, 6, 3, 0, 0, Math.PI * 2); g.fill(); });
+  // mouth: shaped lips
+  if (o.mouth === 'shout') { g.beginPath(); g.ellipse(cx, 684, 24, 17, 0, 0, Math.PI * 2); g.fillStyle = '#3e130e'; g.fill(); ink(g, 4); }
+  else {
+    const lip = fem ? '#9a3a3a' : '#9a5a44', sm = o.mouth === 'smile' ? 5 : 0;
+    poly(g, [[cx - 28, 682 - sm], [cx - 10, 672, cx, 676], [cx + 10, 672, cx + 28, 682 - sm], [cx, 684, cx - 28, 682 - sm]]); g.fillStyle = lip; g.fill();
+    poly(g, [[cx - 24, 683 - sm], [cx, 686, cx + 24, 683 - sm], [cx, 702, cx - 24, 683 - sm]]); g.fillStyle = fem ? '#b04848' : '#a86a52'; g.fill();
+    g.beginPath(); g.moveTo(cx - 30, 682 - sm); g.quadraticCurveTo(cx, 688 + sm, cx + 30, 682 - sm); ink(g, 4);
+  }
   if (o.mustache) { g.fillStyle = '#16100c'; poly(g, [[cx - 4, 664], [cx - 30, 660, cx - 48, 676], [cx - 26, 670, cx - 4, 672]]); g.fill(); poly(g, [[cx + 4, 664], [cx + 30, 660, cx + 48, 676], [cx + 26, 670, cx + 4, 672]]); g.fill(); }
 }
 
@@ -165,25 +204,28 @@ export function drawHero(g, o) {
   const shirt = role === 'cham' ? { base: '#7a5a3a', shade: '#4a3420', light: '#9a7a56' } : { base: '#22304f', shade: '#111a2e', light: '#3c4c74' };
 
   // legs + feet
-  [-1, 1].forEach(s => { seg(g, cx + s * 72, hip, cx + s * 88, hip + 360, 156, 104); seg(g, cx + s * 88, hip + 360, cx + s * 94, hip + 700, 104, 70); });
-  [-1, 1].forEach(s => { g.beginPath(); g.ellipse(cx + s * 110, 1958, 62, 24, 0, 0, Math.PI * 2); shade(g, SKIN.base, SKIN.shade, SKIN.light, cx + s * 110 - 62, cx + s * 110 + 62, { grain: false }); ink(g, 6); });
+  [-1, 1].forEach(s => limb(g, [cx + s * 74, hip], [cx + s * 86, hip + 370], [cx + s * 92, hip + 690], [150, 142, 96, 108, 64]));
+  [-1, 1].forEach(s => { const fx = cx + s * 98; poly(g, [[fx - 34, 1918], [fx + 34, 1918], [fx + s * 20 + 52, 1958, fx + s * 30 + 40, 1972], [fx - 40 + s * 10, 1972, fx - 44, 1950]]); shade(g, SKIN.base, SKIN.shade, SKIN.light, fx - 50, fx + 60, { grain: false }); ink(g, 5);
+    g.strokeStyle = SKIN.shade; g.lineWidth = 3; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(fx + s * (8 + k * 12), 1962); g.lineTo(fx + s * (8 + k * 12), 1972); g.stroke(); } });
   if (role === 'prince') [-1, 1].forEach(s => { g.beginPath(); g.roundRect(cx + s * 94 - 36, 1898, 72, 13, 6); g.fillStyle = goldFill(g, 0, 1898, 0, 1911); g.fill(); ink(g, 3); }); // barefoot, thin anklets only
 
-  const L = P === 'point' ? [-1.42, -1.62] : P === 'raise' ? [-2.7, -2.95] : [-0.08, -0.02];
-  let R = role !== 'prince' ? (o.weapon === 'sword' ? [0.08, 0.3] : [0.42, 2.85]) : [0.1, 0.03];
+  const L = P === 'point' ? [-1.42, -1.62] : P === 'raise' ? [-2.7, -2.95] : [-0.16, 0.06];
+  let R = role !== 'prince' ? (o.weapon === 'sword' ? [0.12, 0.3] : [0.42, 2.85]) : [0.16, -0.04];
 
   if (o.armR) R = o.armR;
   const L2 = o.armL || L;
   // arms first, so the torso's rounded shoulders cover the joints
   const la = arm(g, cx - 232, sh + 70, L2[0], L2[1]);
   const ra = arm(g, cx + 232, sh + 70, R[0], R[1]);
+  if (role === 'prince' || worker) [-1, 1].forEach(s2 => { g.beginPath(); g.ellipse(cx + s2 * 226, sh + 70, 56, 64, s2 * 0.4, 0, Math.PI * 2); shade(g, SKIN.base, SKIN.shade, SKIN.light, cx + s2 * 226 - 56, cx + s2 * 226 + 56, { cut: 0.66, grain: false }); ink(g, 5); });   // deltoids (torso covers the inner half)
   // torso with rounded shoulders
   poly(g, [[cx - 80, sh - 25], [cx - 215, sh - 20, cx - 238, sh + 80], [cx - 180, 1040, cx - 148, hip], [cx + 148, hip], [cx + 180, 1040, cx + 238, sh + 80], [cx + 215, sh - 20, cx + 80, sh - 25]]);
   if (role === 'prince' || worker) {
     shade(g, SKIN.base, SKIN.shade, SKIN.light, cx - 205, cx + 205, { cut: 0.68 }); ink(g, 7);
     g.strokeStyle = SKIN.shade; g.lineWidth = 5; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(cx - 140, 990); g.quadraticCurveTo(cx - 70, 1030, cx - 8, 995); g.moveTo(cx + 8, 995); g.quadraticCurveTo(cx + 70, 1030, cx + 140, 990);
-    g.moveTo(cx, 1010); g.lineTo(cx, 1170); g.moveTo(cx - 60, 1080); g.lineTo(cx - 20, 1085); g.moveTo(cx + 20, 1085); g.lineTo(cx + 60, 1080); g.moveTo(cx - 55, 1140); g.lineTo(cx - 20, 1144); g.moveTo(cx + 20, 1144); g.lineTo(cx + 55, 1140); g.stroke();
+    g.lineWidth = 4; g.beginPath(); g.moveTo(cx - 170, 960); g.quadraticCurveTo(cx - 90, 1010, cx - 10, 975); g.moveTo(cx + 10, 975); g.quadraticCurveTo(cx + 90, 1010, cx + 170, 960);
+    g.moveTo(cx, 1060); g.quadraticCurveTo(cx - 4, 1110, cx, 1160); g.moveTo(cx - 150, 1080); g.quadraticCurveTo(cx - 120, 1150, cx - 120, 1210); g.moveTo(cx + 150, 1080); g.quadraticCurveTo(cx + 120, 1150, cx + 120, 1210); g.stroke();
+    g.fillStyle = SKIN.shade; g.beginPath(); g.ellipse(cx, 1180, 6, 9, 0, 0, Math.PI * 2); g.fill();
     if (role === 'prince') { poly(g, [[cx - 196, 1000], [cx + 196, 1000], [cx + 190, 1040], [cx - 190, 1040]]); shade(g, ...GOLDS, cx - 196, cx + 196, { cut: 0.72 }); ink(g, 5); beads(g, cx - 176, cx + 176, 1020, 5); g.save(); g.translate(cx, 1040); g.rotate(Math.PI); flame(g, 0, 0, 60); g.restore(); }
   } else {
     shade(g, shirt.base, shirt.shade, shirt.light, cx - 205, cx + 205); ink(g, 7);
@@ -211,14 +253,13 @@ export function drawHero(g, o) {
     g.fillStyle = '#b81d27'; g.beginPath(); g.arc(cx, hip - 30, 17, 0, Math.PI * 2); g.fill(); ink(g, 5);
   }
   // neck + collar
-  poly(g, [[cx - 52, 700], [cx + 52, 700], [cx + 60, sh + 30], [cx - 60, sh + 30]]); shade(g, SKIN.base, SKIN.shade, SKIN.light, cx - 60, cx + 60, { cut: 0.55, grain: false }); ink(g, 6);
+  poly(g, [[cx - 38, 690], [cx + 38, 690], [cx + 56, sh + 30], [cx - 56, sh + 30]]); shade(g, SKIN.base, SKIN.shade, SKIN.light, cx - 60, cx + 60, { cut: 0.55, grain: false }); ink(g, 6);
   if (role === 'prince') {
-    poly(g, [[cx - 210, sh - 6], [cx + 210, sh - 6], [cx + 160, sh + 100, cx + 50, sh + 130], [cx, sh + 210], [cx - 50, sh + 130], [cx - 160, sh + 100, cx - 210, sh - 6]]);
+    poly(g, [[cx - 196, sh + 14], [cx - 120, sh - 30, cx - 40, sh - 8], [cx, sh + 10, cx + 40, sh - 8], [cx + 120, sh - 30, cx + 196, sh + 14], [cx + 150, sh + 110, cx + 50, sh + 134], [cx, sh + 200], [cx - 50, sh + 134], [cx - 150, sh + 110, cx - 196, sh + 14]]);
     shade(g, ...GOLDS, cx - 210, cx + 210, { cut: 0.7, grainA: 0.1 }); ink(g, 7);
     for (let k = -3; k <= 3; k++) { g.save(); g.translate(cx + k * 50, sh + 54 + (3 - Math.abs(k)) * 18); g.rotate(Math.PI); flame(g, 0, 0, 48); g.restore(); }
     beads(g, cx - 170, cx + 170, sh + 18, 7);
     g.fillStyle = '#b81d27'; g.beginPath(); g.ellipse(cx, sh + 160, 15, 20, 0, 0, Math.PI * 2); g.fill(); ink(g, 5);
-    poly(g, [[cx - 60, 740], [cx + 60, 740], [cx + 64, 772], [cx - 64, 772]]); g.fillStyle = goldFill(g, 0, 740, 0, 772); g.fill(); ink(g, 5);
   }
   if (role !== 'prince' && !worker) [[la, cx - 232], [ra, cx + 232]].forEach(([a, sx]) => {
     const mx = sx + (a.ex - sx) * 0.42, my = sh + 70 + (a.ey - sh - 70) * 0.42; seg(g, sx, sh + 70, mx, my, 124, 108, shirt);
@@ -234,8 +275,10 @@ export function drawHero(g, o) {
   else if (o.weapon === 'sword') curvedSword(g, ra.hx, ra.hy, o.swordAng ?? 0.55); else spear(g, ra.hx, ra.hy, 1500, 0);
   hand(g, la.hx, la.hy); hand(g, ra.hx, ra.hy);
   if (role !== 'prince' && !worker && o.shield !== false && o.weapon !== 'bow') roundShield(g, la.hx + 10, la.hy - 40, 150, role !== 'cham');
+  g.save(); g.translate(cx, 735); g.scale(HS, HS); g.translate(-cx, -735);
   head(g, cx, o);
   if (role === 'prince') crown(g, cx, rival); else if (worker) headband(g, cx); else helmet(g, cx, role !== 'cham');
+  g.restore();
   g.restore();
 }
 
@@ -389,20 +432,21 @@ export function drawQueen(g, o = {}) {
   g.save(); poly(g, [[cx - 190, sh - 10], [cx - 60, sh - 30], [cx + 170, 1080], [cx + 150, hip - 50], [cx - 40, 1110], [cx - 190, 980]]); g.clip();
   g.strokeStyle = '#e2ae48'; g.lineWidth = 16; g.beginPath(); g.moveTo(cx - 60, sh - 30); g.lineTo(cx + 170, 1080); g.stroke(); g.beginPath(); g.moveTo(cx - 40, 1110); g.lineTo(cx - 190, 980); g.stroke(); g.restore();
   // neck + collar
-  poly(g, [[cx - 44, 700], [cx + 44, 700], [cx + 50, sh], [cx - 50, sh]]); shade(g, SKIN.base, SKIN.shade, SKIN.light, cx - 50, cx + 50, { cut: 0.55, grain: false }); ink(g, 5);
+  poly(g, [[cx - 32, 690], [cx + 32, 690], [cx + 44, sh], [cx - 44, sh]]); shade(g, SKIN.base, SKIN.shade, SKIN.light, cx - 50, cx + 50, { cut: 0.55, grain: false }); ink(g, 5);
   poly(g, [[cx - 170, sh - 10], [cx + 170, sh - 10], [cx + 120, sh + 80, cx, sh + 120], [cx - 120, sh + 80, cx - 170, sh - 10]]); shade(g, ...GOLDS, cx - 170, cx + 170, { cut: 0.7, grainA: 0.1 }); ink(g, 6);
   for (let k = -2; k <= 2; k++) { g.save(); g.translate(cx + k * 50, sh + 40 + (2 - Math.abs(k)) * 16); g.rotate(Math.PI); flame(g, 0, 0, 40); g.restore(); }
   // bracelets + hands
   [L[2], Rr[2]].forEach(([x, y]) => { g.beginPath(); g.roundRect(x - 36, y - 60, 72, 30, 10); g.fillStyle = goldFill(g, 0, y - 60, 0, y - 30); g.fill(); ink(g, 4); hand(g, x, y, 36); });
   // head (shared), lips, long earrings, hair bun, tiara
-  head(g, cx, { mouth: 'smile', look: o.look || 0 });
+  g.save(); g.translate(cx, 735); g.scale(HS * 1.02, HS * 1.02); g.translate(-cx, -735);
+  head(g, cx, { mouth: 'smile', look: o.look || 0, female: true });
   g.fillStyle = '#a8303a'; g.beginPath(); g.ellipse(cx, 680, 22, 9, 0, 0, Math.PI * 2); g.fill();
   [-1, 1].forEach(s => { g.save(); g.translate(cx + s * 134, 640); g.rotate(Math.PI); flame(g, 0, 0, 90); g.restore(); });
   g.fillStyle = '#16100c'; g.beginPath(); g.ellipse(cx, 330, 90, 80, 0, 0, Math.PI * 2); g.fill(); ink(g, 5);
   poly(g, [[cx - 140, 480], [cx + 140, 480], [cx + 132, 430], [cx - 132, 430]]); shade(g, ...GOLDS, cx - 140, cx + 140, { cut: 0.7 }); ink(g, 5); beads(g, cx - 120, cx + 120, 455, 5);
   [[-90, 120], [0, 230], [90, 120]].forEach(([dx, h]) => { poly(g, [[cx + dx - 34, 432], [cx + dx - 40, 432 - h * 0.6, cx + dx, 432 - h], [cx + dx + 40, 432 - h * 0.6, cx + dx + 34, 432]]); shade(g, ...GOLDS, cx + dx - 40, cx + dx + 40, { grain: false }); ink(g, 5); });
   g.fillStyle = '#b81d27'; g.beginPath(); g.ellipse(cx, 455, 10, 13, 0, 0, Math.PI * 2); g.fill(); ink(g, 3);
-  g.restore();
+  g.restore(); g.restore();
 }
 export function queen(scene, opts = {}) {
   const o = { x: 0, y: 0, z: 0, h: 3.6, ...opts };

@@ -18,7 +18,68 @@ export function setup({ sky = ['#0b1030', '#3a1f4a', '#c0502a'], fog = '#2a1a33'
   scene.background = gradientTexture(sky);
   scene.fog = new THREE.Fog(fog, fogNear, fogFar);
   const camera = new THREE.PerspectiveCamera(35, W / H, 0.1, 500);
+  if (STYLE === 'novel') novelPass(renderer);
   return { renderer, scene, camera };
+}
+
+// ---------- "graphic novel" look (user's reference, Dec 2026): ink edges, muted painted colour, paper/brush grain ----------
+export let STYLE = new URLSearchParams(location.search).get('style') || 'novel';
+function novelPass(renderer) {
+  const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
+  rt.depthTexture = new THREE.DepthTexture(W, H);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { tC: { value: rt.texture }, tD: { value: rt.depthTexture }, res: { value: new THREE.Vector2(W, H) }, near: { value: 0.1 }, far: { value: 500 }, expo: { value: 1.1 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `
+      uniform sampler2D tC, tD; uniform vec2 res; uniform float near, far, expo; varying vec2 vUv;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+        return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+      float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++){ v += a*noise(p); p *= 2.03; a *= .5; } return v; }
+      float lin(float d){ float z = d*2.-1.; return 2.*near*far/(far+near-z*(far-near)); }
+      vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
+      vec3 tone(vec2 uv){ return pow(aces(texture2D(tC, uv).rgb*expo), vec3(1./2.2)); }
+      float lum(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
+      void main(){
+        vec2 px = 1./res;
+        float dz = lin(texture2D(tD, vUv).r);
+        // painted wobble: small brushy displacement, stronger far away (backgrounds), none on near characters
+        float far01 = smoothstep(15., 80., dz);
+        vec2 w = (vec2(fbm(vUv*vec2(40.,70.)), fbm(vUv*vec2(40.,70.)+7.3)) - .5) * px * (1.5 + 5.*far01);
+        vec2 uv = vUv + w;
+        vec3 c = tone(uv);
+        // ink: colour + depth edges (Sobel), thinner and lighter with distance
+        float gx = 0., gy = 0., dx = 0., dy = 0.;
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+          vec2 o = vec2(float(i), float(j)) * px * 1.3;
+          float l = lum(tone(uv + o)); float d = lin(texture2D(tD, uv + o).r);
+          float kx = float(i) * (j == 0 ? 2. : 1.), ky = float(j) * (i == 0 ? 2. : 1.);
+          gx += l*kx; gy += l*ky; dx += d*kx; dy += d*ky; }
+        float e = smoothstep(.22, .55, length(vec2(gx, gy))) * .8 + smoothstep(.5, 1.5, length(vec2(dx, dy)) / max(dz, 1.) * 8.) ;
+        e = clamp(e, 0., 1.) * mix(.95, .45, far01);
+        // muted grade: desaturate, cool grey-violet shadows, warm soft highlights, lifted blacks
+        float L = lum(c);
+        c = mix(c, vec3(L), .2);
+        c = mix(c * vec3(.84, .86, .98), c * vec3(1.02, 1.0, .97), smoothstep(.2, .8, L));
+        c = (c - .5) * 1.12 + .5;
+        c = mix(vec3(.04, .035, .05), vec3(.97, .96, .93), clamp(c, 0., 1.));
+        // flat-ish colour with a little volume: soft posterize of value
+        float L2 = lum(c); float q = floor(L2 * 6. + .5) / 6.; c *= mix(1., (q + .02) / (L2 + .02), .35);
+        // paper + brush grain
+        float g = fbm(vUv * vec2(260., 460.)) - .5, b = fbm(vUv * vec2(6., 10.) + 3.) - .5;
+        c *= 1. + g * .10 + b * .12;
+        c = mix(c, vec3(.14, .09, .07), e);
+        gl_FragColor = vec4(c, 1.);
+      }`,
+    depthTest: false, depthWrite: false, toneMapped: false,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); qs.add(quad);
+  const orig = renderer.render.bind(renderer), painted = new WeakSet();
+  renderer.render = (scene, camera) => {
+    if (!painted.has(scene)) { painted.add(scene); paintScene(scene); }
+    mat.uniforms.near.value = camera.near; mat.uniforms.far.value = camera.far; mat.uniforms.expo.value = renderer.toneMappingExposure;
+    renderer.setRenderTarget(rt); orig(scene, camera); renderer.setRenderTarget(null); orig(qs, qc);
+  };
 }
 
 export function gradientTexture(stops) {
@@ -76,7 +137,10 @@ export function sugarPalm(scene, { x = 0, z = 0, s = 1, trunk = '#3a2a1e', leaf 
     const f = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.15, 6, 1), flat(leaf, { side: THREE.DoubleSide }));
     f.position.y = 7.1; f.rotation.set(0.5 + (i % 3) * 0.25, (i / 9) * Math.PI * 2, 0); g.add(f);
   }
-  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 0), flat(leaf)); crown.position.y = 7.2; g.add(crown);
+  if (STYLE === 'novel') {   // painted palm crown on a billboard: fronds radiating, inked
+    g.children.slice(1).forEach(c => g.remove(c));
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: palmTexture(leaf), transparent: true, alphaTest: 0.3 })); sp.position.y = 7.1; sp.scale.set(5.2, 4.2, 1); g.add(sp);
+  } else { const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 0), flat(leaf)); crown.position.y = 7.2; g.add(crown); }
   g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(shade(g)); return g;
 }
 
@@ -238,4 +302,49 @@ export function captions(list) {
     el.style.transform = `translateX(-50%) scale(${0.85 + 0.15 * ease(k)})`;
     el.innerHTML = c.hl ? `<span class="hl">${c.text}</span>` : c.text;
   };
+}
+
+// Painted surfaces: give every untextured lit material a brushy, mottled texture (sized to the object) so sets read as painted, not CG.
+let PAINT_CANVAS = null;
+function paintCanvas() {
+  if (PAINT_CANVAS) return PAINT_CANVAS;
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  g.fillStyle = '#dcdcdc'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 2200; i++) {                       // soft brush dabs
+    const x = Math.random() * 512, y = Math.random() * 512, r = 6 + Math.random() * 28, v = 200 + Math.random() * 55;
+    g.globalAlpha = 0.10 + Math.random() * 0.12; g.fillStyle = `rgb(${v},${v},${v - 4})`;
+    g.beginPath(); g.ellipse(x, y, r, r * (0.3 + Math.random() * 0.4), Math.random() * 3, 0, Math.PI * 2); g.fill();
+  }
+  for (let i = 0; i < 260; i++) {                        // darker strokes / cracks
+    const x = Math.random() * 512, y = Math.random() * 512; g.globalAlpha = 0.12 + Math.random() * 0.15; g.strokeStyle = '#7a7470'; g.lineWidth = 1 + Math.random() * 2.5;
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.random() * 30 - 15, y + Math.random() * 20, x + Math.random() * 50 - 25, y + Math.random() * 30 - 15); g.stroke();
+  }
+  g.globalAlpha = 1; PAINT_CANVAS = c; return c;
+}
+function paintScene(scene) {
+  scene.traverse(o => {
+    if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
+    const m = o.material; if (m.map || !(m.isMeshToonMaterial || m.isMeshStandardMaterial)) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const sz = new THREE.Vector3(); o.geometry.boundingBox.getSize(sz); const ws = o.getWorldScale(new THREE.Vector3());
+    const span = Math.max(sz.x * ws.x, sz.y * ws.y, sz.z * ws.z, 1);
+    const t = new THREE.CanvasTexture(paintCanvas()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(span / 9, span / 9); t.anisotropy = 8;
+    m.map = t; m.color.multiplyScalar(1.1); m.needsUpdate = true;
+  });
+}
+
+const PALMS = {};
+function palmTexture(leaf) {
+  if (PALMS[leaf]) return PALMS[leaf];
+  const c = document.createElement('canvas'); c.width = 512; c.height = 420; const g = c.getContext('2d'), cx = 256, cy = 230;
+  const col = new THREE.Color(leaf), dark = col.clone().multiplyScalar(0.6).getStyle(), light = col.clone().lerp(new THREE.Color('#c8d080'), 0.25).getStyle();
+  for (let i = 0; i < 26; i++) {
+    const a = -Math.PI * 1.05 + (i / 25) * Math.PI * 1.1 + (Math.random() - 0.5) * 0.12, L = 150 + Math.random() * 70;
+    g.save(); g.translate(cx, cy); g.rotate(a);
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.5, -26, L, 8 + Math.sin(a) * 30); g.quadraticCurveTo(L * 0.5, 26, 0, 0);
+    g.fillStyle = i % 3 ? col.getStyle() : (i % 2 ? dark : light); g.fill(); g.lineWidth = 4; g.strokeStyle = '#1e130e'; g.stroke();
+    g.beginPath(); g.moveTo(10, 0); g.quadraticCurveTo(L * 0.5, -2, L - 10, 6 + Math.sin(a) * 28); g.lineWidth = 2; g.strokeStyle = dark; g.stroke(); g.restore();
+  }
+  g.beginPath(); g.ellipse(cx, cy + 6, 26, 20, 0, 0, Math.PI * 2); g.fillStyle = '#4a3420'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#1e130e'; g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; PALMS[leaf] = t; return t;
 }
