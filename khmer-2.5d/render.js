@@ -3,6 +3,7 @@
 //   node render.js --episode <dir> [--preview]          a whole episode from <dir>/timing.json + <dir>/mix.wav
 // --preview: half size (540x960), 15 fps, fast encode. Only for checking timing and look.
 const { chromium } = require('playwright'); const http = require('http'); const fs = require('fs'); const path = require('path'); const os = require('os'); const { execFileSync } = require('child_process');
+const FFMPEG = process.env.FFMPEG_PATH || 'ffmpeg';  // Render.command points this at the bundled bin/ffmpeg
 const root = __dirname;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.ttf': 'font/ttf' };
 
@@ -37,7 +38,7 @@ async function renderShot(browser, port, shot, cfg, out, { preview = false, labe
     if (i % FPS === 0) { const left = ((Date.now() - t0) / (i + 1)) * (n - i) / 1000; console.log(`${label}${shot}  frame ${i}/${n}  (about ${Math.ceil(left / 60)} min left for this shot)`); }
   }
   await p.close();
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(dir, '%05d' + (preview ? '.jpg' : '.png')),
+  execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(dir, '%05d' + (preview ? '.jpg' : '.png')),
     '-vf', preview ? 'scale=540:960' : 'scale=1080:1920', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-r', String(FPS),
     ...(preview ? ['-preset', 'veryfast', '-crf', '26'] : ['-preset', 'slow', '-crf', '16']), out], { stdio: 'inherit' });
   fs.rmSync(dir, { recursive: true, force: true });
@@ -57,7 +58,7 @@ async function renderEpisode(epDir, { preview = false } = {}) {
   } finally { await b.close(); srv.close(); }
   const lst = path.join(work, 'list.txt'); fs.writeFileSync(lst, parts.map(p => `file '${p.replace(/'/g, "'\\''")}'\n`).join(''));
   const out = path.join(epDir, `${tm.name}${preview ? '-preview' : ''}.mp4`);
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-i', path.join(epDir, 'mix.wav'),
+  execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-i', path.join(epDir, 'mix.wav'),
     '-c:v', 'copy', '-c:a', 'aac', '-b:a', preview ? '128k' : '256k', '-shortest', '-movflags', '+faststart', out], { stdio: 'inherit' });
   return out;
 }

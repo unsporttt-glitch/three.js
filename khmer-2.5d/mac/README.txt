@@ -8,5 +8,6 @@ KHMER 2.5D: READY TO RENDER
 3. When it says DONE, the finished video (1080x1920, 30 fps, with narration and sound) is in this folder
    and Finder shows it to you.
 
-Needs: Node.js and ffmpeg (you have both). Keep the whole folder together.
-Folder: engine/ = the animation, episode/ = timing, subtitles and the finished sound mix.
+Needs: Node.js only. ffmpeg is inside this folder (bin/ffmpeg), so you do not need Homebrew.
+Keep the whole folder together.
+Folder: bin/ = ffmpeg, engine/ = the animation, episode/ = timing, subtitles and the finished sound mix.
